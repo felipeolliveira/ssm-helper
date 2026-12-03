@@ -41,6 +41,8 @@ export function OpenChrome(arg1:string):Promise<void>;
 
 export function OpenChromeProfiles():Promise<Array<string>>;
 
+export function OpenChromeURL(arg1:string,arg2:string):Promise<void>;
+
 export function OpenLogFolder():Promise<void>;
 
 export function OpenURL(arg1:string):Promise<void>;

@@ -96,8 +96,9 @@ type TunnelState struct {
 	Target  string      `json:"target"`
 	Status  string      `json:"status"`
 	Message msg.Message `json:"message"`
-	// ConnectedAt is when the tunnel became ready (RFC 3339), only while
-	// connected; a reconnection starts it again.
+	// ConnectedAt is when the tunnel first became ready (RFC 3339), only
+	// while connected. Automatic reconnections keep it; connecting again
+	// after a disconnect or an error starts it again.
 	ConnectedAt string `json:"connectedAt,omitempty"`
 }
 
@@ -580,6 +581,25 @@ func (a *App) OpenChrome(targetName string) error {
 	return a.openChrome(t)
 }
 
+// OpenChromeURL opens one of the target's openUrls in the target's Chrome.
+// When that Chrome is already open, the URL opens as a new tab in it. Only
+// URLs of the target are accepted, so the frontend cannot open anything else.
+func (a *App) OpenChromeURL(targetName, link string) error {
+	current := a.currentEnv()
+	if current == nil {
+		return msg.Err(msg.EnvNotReady)
+	}
+	t, ok := current.Target(targetName)
+	if !ok {
+		return msg.Err(msg.TargetNotFound, "target", targetName)
+	}
+	if !slices.Contains(t.OpenURLs, link) {
+		return msg.Err(msg.EnvInvalidURL, "path", "targets."+t.Name+".openUrls", "value", link)
+	}
+	t.OpenURLs = []string{link}
+	return a.openChrome(t)
+}
+
 // OpenChromeProfiles lists the Chrome profiles with a known window (opened by
 // the app or found running at startup); changes arrive as chrome:open events.
 func (a *App) OpenChromeProfiles() []string {
@@ -661,6 +681,7 @@ func reconnectDelay(failure int) time.Duration {
 // sessionResult is how one SSM session of a tunnel ended.
 type sessionResult struct {
 	ready     bool          // the local port was listening
+	readyAt   time.Time     // when it was
 	connected time.Duration // time since it was ready
 	reason    msg.Message   // why it ended, when not asked by the user
 }
@@ -684,7 +705,7 @@ func (a *App) connect(ctx context.Context, envName string, p env.Profile, t env.
 	}
 
 	set(StatusConnecting, msg.New(msg.TunnelStarting))
-	res := a.runSession(ctx, envName, creds, p, t, func() {
+	res := a.runSession(ctx, envName, creds, p, t, time.Time{}, func() {
 		if openChrome && t.UsesBrowser() {
 			if err := a.openChrome(t); err != nil {
 				a.logf(t.Name, msg.From(err))
@@ -701,6 +722,8 @@ func (a *App) connect(ctx context.Context, envName string, p env.Profile, t env.
 		set(StatusError, res.reason)
 		return
 	}
+	// Shown as the connected time across reconnections
+	since := res.readyAt
 	failures := 0
 	for {
 		if res.ready {
@@ -755,7 +778,7 @@ func (a *App) connect(ctx context.Context, envName string, p env.Profile, t env.
 			res = sessionResult{reason: msg.From(err)}
 		} else {
 			// Chrome is not opened again: it keeps working on the same port
-			res = a.runSession(ctx, envName, creds, p, t, func() {
+			res = a.runSession(ctx, envName, creds, p, t, since, func() {
 				a.logf(t.Name, msg.New(msg.TunnelReconnected, "port", t.LocalPort))
 			})
 		}
@@ -767,9 +790,10 @@ func (a *App) connect(ctx context.Context, envName string, p env.Profile, t env.
 }
 
 // runSession runs one SSM session of the tunnel until it ends or ctx is
-// cancelled. It reports the tunnel as connected while it is ready and calls
-// onReady once the local port listens.
-func (a *App) runSession(ctx context.Context, envName string, creds aws.Credentials, p env.Profile, t env.Target, onReady func()) sessionResult {
+// cancelled. It reports the tunnel as connected while it is ready, since the
+// given time or, when zero, since it became ready, and calls onReady once the
+// local port listens.
+func (a *App) runSession(ctx context.Context, envName string, creds aws.Credentials, p env.Profile, t env.Target, since time.Time, onReady func()) sessionResult {
 	key := tunnelKey(envName, t.Name)
 	s, err := tunnel.Start(ctx, creds, p, t, func(line string) {
 		a.logf(t.Name, msg.Message{Code: msg.TunnelPluginOutput, Detail: line})
@@ -796,14 +820,17 @@ func (a *App) runSession(ctx context.Context, envName string, creds aws.Credenti
 	}
 
 	readyAt := time.Now()
-	a.setState(envName, t.Name, StatusConnected, msg.New(msg.TunnelActive, "port", t.LocalPort))
+	if since.IsZero() {
+		since = readyAt
+	}
+	a.setConnected(envName, t.Name, since, msg.New(msg.TunnelActive, "port", t.LocalPort))
 	onReady()
 	select {
 	case <-s.Done():
 	case <-ctx.Done():
 		s.Stop()
 	}
-	return sessionResult{ready: true, connected: time.Since(readyAt), reason: endReason(s, msg.TunnelEndedWithError)}
+	return sessionResult{ready: true, readyAt: readyAt, connected: time.Since(readyAt), reason: endReason(s, msg.TunnelEndedWithError)}
 }
 
 // endReason describes how the plugin ended. It exits with code 0 on most
@@ -923,12 +950,17 @@ func (a *App) cancel(key string) {
 }
 
 func (a *App) setState(envName, target, status string, m msg.Message) {
-	st := TunnelState{Env: envName, Target: target, Status: status, Message: m}
-	if status == StatusConnected {
-		st.ConnectedAt = time.Now().Format(time.RFC3339)
-	}
+	a.publishState(TunnelState{Env: envName, Target: target, Status: status, Message: m})
+}
+
+// setConnected reports the tunnel as connected since the given time.
+func (a *App) setConnected(envName, target string, since time.Time, m msg.Message) {
+	a.publishState(TunnelState{Env: envName, Target: target, Status: StatusConnected, Message: m, ConnectedAt: since.Format(time.RFC3339)})
+}
+
+func (a *App) publishState(st TunnelState) {
 	a.mu.Lock()
-	a.states[tunnelKey(envName, target)] = st
+	a.states[tunnelKey(st.Env, st.Target)] = st
 	a.mu.Unlock()
 	wruntime.EventsEmit(a.ctx, eventTunnelState, st)
 }

@@ -74,6 +74,10 @@ export function OpenChromeProfiles() {
   return window['go']['main']['App']['OpenChromeProfiles']();
 }
 
+export function OpenChromeURL(arg1, arg2) {
+  return window['go']['main']['App']['OpenChromeURL'](arg1, arg2);
+}
+
 export function OpenLogFolder() {
   return window['go']['main']['App']['OpenLogFolder']();
 }

@@ -1,17 +1,13 @@
 import {ChangeEvent, useEffect, useMemo, useState} from 'react'
 import {api, Env, EnvState, emptyEnv, emptyProfile, emptyTarget, localMessage, Message, Profile, Target, toMessage} from '../api'
 import {Icon} from '../components/Icon'
-import {Field, MasterDetail} from '../components/Form'
+import {Field, ListField, MasterDetail} from '../components/Form'
 import {Secret, usePrivacy, useSecretInput, useSecretText} from '../privacy'
 import {useI18n} from '../i18n'
 
 type Tab = 'general' | 'profiles' | 'targets'
 
 const NAME_PATTERN = /^[A-Za-z0-9._-]+$/
-
-function splitList(value: string): string[] {
-    return value.split(/\s+/).filter(Boolean)
-}
 
 // Checks done before calling the backend, which validates everything again.
 function localProblems(c: Env): Message[] {
@@ -296,15 +292,6 @@ function TargetForm({target, profiles, onChange}: {
     const set = (field: keyof Target) => (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
         onChange({...target, [field]: e.target.value})
     const profileRegion = profiles.find(p => p.name === target.profile)?.ssoRegion
-    // Lists are edited as text, so trailing spaces are kept while typing
-    const [dnsText, setDnsText] = useState(target.dnsHosts.join(' '))
-    const [urlText, setUrlText] = useState(target.openUrls.join(' '))
-
-    useEffect(() => {
-        if (splitList(dnsText).join(' ') !== target.dnsHosts.join(' ')) setDnsText(target.dnsHosts.join(' '))
-        if (splitList(urlText).join(' ') !== target.openUrls.join(' ')) setUrlText(target.openUrls.join(' '))
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [target.dnsHosts, target.openUrls])
 
     return (
         <div className="form-grid">
@@ -339,20 +326,13 @@ function TargetForm({target, profiles, onChange}: {
             </Field>
 
             <h3 className="form-section wide">{t('env.target.browser')}</h3>
-            <Field label={t('env.target.dnsHosts')} wide hint={t('env.target.dnsHostsHint')}>
-                <input value={dnsText} {...secret(dnsText)} placeholder="qa.example.com api.qa.example.com"
-                       onChange={e => {
-                           setDnsText(e.target.value)
-                           onChange({...target, dnsHosts: splitList(e.target.value)})
-                       }}/>
-            </Field>
-            <Field label={t('env.target.openUrls')} wide hint={t('env.target.openUrlsHint')}>
-                <input value={urlText} {...secret(urlText)} placeholder="qa.example.com"
-                       onChange={e => {
-                           setUrlText(e.target.value)
-                           onChange({...target, openUrls: splitList(e.target.value)})
-                       }}/>
-            </Field>
+            {/* Domains never have spaces or commas; URLs may have commas */}
+            <ListField label={t('env.target.dnsHosts')} wide hint={t('env.target.dnsHostsHint')}
+                       value={target.dnsHosts} onChange={dnsHosts => onChange({...target, dnsHosts})}
+                       addLabel={t('env.target.addDnsHost')} placeholder="qa.example.com" separators={/[\s,;]+/}/>
+            <ListField label={t('env.target.openUrls')} wide hint={t('env.target.openUrlsHint')}
+                       value={target.openUrls} onChange={openUrls => onChange({...target, openUrls})}
+                       addLabel={t('env.target.addOpenUrl')} placeholder="qa.example.com/login"/>
             <Field label={t('env.target.chromeProfile')}
                    error={target.chromeProfile && !NAME_PATTERN.test(target.chromeProfile) ? t('common.nameRule') : ''}
                    hint={t('env.target.chromeProfileHint')}>
