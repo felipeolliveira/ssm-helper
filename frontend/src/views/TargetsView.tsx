@@ -150,20 +150,36 @@ function TargetCard({envName, target, state, loggedIn, region, autoChrome, chrom
             </header>
 
             <dl className="facts">
-                <div><dt>{t('targets.port')}</dt><dd>
-                    <code>{target.remotePort} → localhost:{target.localPort}</code>
-                    <CopyButton text={`localhost:${target.localPort}`}/>
-                </dd></div>
+                <div><dt>{t('targets.port')}</dt><dd><code>{target.remotePort} → localhost:{target.localPort}</code></dd></div>
                 <div><dt>{t('targets.region')}</dt><dd>{region}</dd></div>
                 <div className="wide"><dt>{t('targets.remoteHost')}</dt><dd className="truncate" title={hidden ? undefined : target.remoteHost}><Secret value={target.remoteHost}/></dd></div>
                 {target.dnsHosts.length > 0 && (
-                    <div className="wide"><dt>{t('targets.domains')}</dt><dd className="chips">
-                        {target.dnsHosts.map(h => <span key={h} className="chip"><Secret value={h}/></span>)}
+                    <div className="wide"><dt>{t('targets.domains')}</dt><dd>
+                        <ul className="value-table">
+                            {target.dnsHosts.map(h => (
+                                <li key={h}><span className="truncate" title={hidden ? undefined : h}><Secret value={h}/></span></li>
+                            ))}
+                        </ul>
                     </dd></div>
                 )}
                 {target.openUrls.length > 0 && (
-                    <div className="wide"><dt>{t('targets.urls')}</dt><dd className="chips">
-                        {target.openUrls.map(u => <span key={u} className="chip"><Secret value={linkToURL(u)}/></span>)}
+                    <div className="wide"><dt>{t('targets.urls')}</dt><dd>
+                        <ul className="value-table">
+                            {target.openUrls.map(u => (
+                                <li key={u}>
+                                    <span className="truncate" title={hidden ? undefined : linkToURL(u)}><Secret value={linkToURL(u)}/></span>
+                                    <span className="value-actions">
+                                        <button className="btn ghost icon-only value-action" disabled={!connected || clearing}
+                                                onClick={() => run(() => api.openChromeURL(target.name, u))}
+                                                title={connected ? t('targets.openUrlInChrome') : t('targets.connectFirst')}
+                                                aria-label={t('targets.openUrlInChrome')}>
+                                            <Icon name="external" size={13}/>
+                                        </button>
+                                        <CopyButton text={linkToURL(u)}/>
+                                    </span>
+                                </li>
+                            ))}
+                        </ul>
                     </dd></div>
                 )}
             </dl>
@@ -215,7 +231,7 @@ function TargetCard({envName, target, state, loggedIn, region, autoChrome, chrom
     )
 }
 
-// Copies the local address of a tunnel, for curl, Postman or a database client.
+// Copies a URL of the target. The title never shows the URL, which may be hidden by privacy mode.
 function CopyButton({text}: {text: string}) {
     const {t} = useI18n()
     const [copied, setCopied] = useState(false)
@@ -226,9 +242,9 @@ function CopyButton({text}: {text: string}) {
         }
     }
     return (
-        <button className={`btn ghost icon-only copy-inline ${copied ? 'copied' : ''}`} onClick={copy}
-                title={copied ? t('targets.addressCopied') : t('targets.copyAddress', {address: text})}
-                aria-label={t('targets.copyAddress', {address: text})}>
+        <button className={`btn ghost icon-only value-action ${copied ? 'copied' : ''}`} onClick={copy}
+                title={copied ? t('targets.urlCopied') : t('targets.copyUrl')}
+                aria-label={t('targets.copyUrl')}>
             <Icon name={copied ? 'check' : 'copy'} size={13}/>
         </button>
     )

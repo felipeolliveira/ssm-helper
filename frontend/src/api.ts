@@ -244,6 +244,8 @@ export const api = {
     connect: (target: string, openChrome: boolean) => App.Connect(target, openChrome),
     disconnect: (envName: string, target: string) => App.Disconnect(envName, target),
     openChrome: (target: string) => App.OpenChrome(target),
+    // Opens one of the target's openUrls, as a new tab when its Chrome is open
+    openChromeURL: (target: string, url: string) => App.OpenChromeURL(target, url),
     closeChrome: (target: string) => App.CloseChrome(target),
     openChromeProfiles: () => App.OpenChromeProfiles().then(p => p ?? []),
     clearChromeProfile: (target: string) => App.ClearChromeProfile(target),
