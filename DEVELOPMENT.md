@@ -9,7 +9,7 @@ The app is written in Go with [Wails v2](https://wails.io), and the interface in
 Requirements: Go 1.26+, Node 20+ and the Wails CLI (`go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.0`).
 
 ```sh
-make test   # go vet, go test, message translations and frontend type checking (same as CI)
+make test   # gofmt, go vet, go test, message translations and frontend type checking (same as CI)
 make build  # builds build/bin/ssm-helper.exe (also from Linux/WSL)
 make dev    # wails dev
 ```
@@ -40,6 +40,10 @@ After changing a bound `App` method or its types, run `wails generate module` an
 | `internal/troubleshoot` | The troubleshooting file, with the sensitive values masked |
 | `internal/update` | Looking for a newer release, checking its signature and checksum, replacing the executable |
 | `tools/updatekey` | Generating the update signing keys and signing `SHA256SUMS.txt` in the release workflow |
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs the checks of `make test` and a Windows build on every pull request and every push to `main`. It runs on Windows because part of the code only exists there (`*_windows.go`): `go test` on Linux or WSL only covers the `_other` files. Its build is not signed and never looks for updates.
 
 ## Releases
 

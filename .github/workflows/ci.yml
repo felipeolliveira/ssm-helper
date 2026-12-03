@@ -1,0 +1,73 @@
+# Runs the checks of `make test` and a Windows build on every pull request
+# and on every push to main, so problems show up before a release is tagged.
+#
+# It runs on Windows because part of the code only exists there
+# (internal/chrome/*_windows.go, datadir_windows.go,
+# troubleshooting_windows.go): `go test` on Linux or WSL only covers the
+# _other files. The build here is never signed and has no secrets; releases
+# go through release.yml.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A new push to a pull request cancels the run of the previous one
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  WAILS_VERSION: v2.17.0
+
+jobs:
+  windows:
+    name: Test and build on Windows
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install the Wails CLI
+        run: go install github.com/wailsapp/wails/v2/cmd/wails@${WAILS_VERSION}
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      # Same checks as `make test`, without depending on make in the runner
+      - name: Test
+        run: |
+          unformatted=$(gofmt -l $(git ls-files '*.go'))
+          if [ -n "$unformatted" ]; then
+            echo "::error::Run gofmt -w on: $unformatted"
+            exit 1
+          fi
+          go vet ./...
+          go test ./...
+          node scripts/check-i18n.mjs
+          (cd frontend && npx tsc --noEmit)
+
+      # Without -X main.channel=release, so this build never looks for updates
+      - name: Build
+        run: |
+          COMMIT=$(git rev-parse HEAD)
+          COMMIT_TIME=$(git log -1 --format=%cI)
+          wails build -clean -platform windows/amd64 -trimpath \
+            -ldflags "-s -w -X main.commit=$COMMIT -X main.commitTime=$COMMIT_TIME"
