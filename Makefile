@@ -14,6 +14,8 @@ build:
 		-ldflags "-s -w -X main.commit=$(COMMIT) -X main.commitTime=$(COMMIT_TIME) -X main.commitModified=$(COMMIT_MODIFIED)"
 
 test:
+	@unformatted=$$(gofmt -l $$(git ls-files '*.go')); \
+	if [ -n "$$unformatted" ]; then echo "Run gofmt -w on: $$unformatted"; exit 1; fi
 	go vet ./...
 	go test ./...
 	node scripts/check-i18n.mjs
