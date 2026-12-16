@@ -92,6 +92,9 @@ export type Preferences = {
     hideSensitive: boolean
     openChromeOnConnect: boolean
     checkUpdates: boolean
+    keepTunnelsActive: boolean
+    closeToTray: boolean
+    notifications: boolean
 }
 
 export type UpdateInfo = {
@@ -227,12 +230,23 @@ export const api = {
     saveAppearance: async (a: Appearance) => ((await App.SaveAppearance(settings.Appearance.createFrom(a))) ?? []) as Message[],
     getPreferences: async (): Promise<Preferences> => {
         const p = await App.GetPreferences()
-        return {language: p.language ?? '', hideSensitive: !!p.hideSensitive, openChromeOnConnect: !!p.openChromeOnConnect, checkUpdates: !!p.checkUpdates}
+        return {
+            language: p.language ?? '',
+            hideSensitive: !!p.hideSensitive,
+            openChromeOnConnect: !!p.openChromeOnConnect,
+            checkUpdates: !!p.checkUpdates,
+            keepTunnelsActive: !!p.keepTunnelsActive,
+            closeToTray: !!p.closeToTray,
+            notifications: !!p.notifications,
+        }
     },
     setLanguage: (lang: string) => App.SetLanguage(lang),
     setHideSensitive: (hide: boolean) => App.SetHideSensitive(hide),
     setOpenChromeOnConnect: (open: boolean) => App.SetOpenChromeOnConnect(open),
     setCheckUpdates: (check: boolean) => App.SetCheckUpdates(check),
+    setKeepTunnelsActive: (keep: boolean) => App.SetKeepTunnelsActive(keep),
+    setCloseToTray: (enabled: boolean) => App.SetCloseToTray(enabled),
+    setNotifications: (enabled: boolean) => App.SetNotifications(enabled),
     getUpdateInfo: async (): Promise<UpdateInfo> => ({...(await App.GetUpdateInfo())}),
     checkUpdate: async (): Promise<UpdateInfo> => ({...(await App.CheckUpdate())}),
     applyUpdate: () => App.ApplyUpdate(),

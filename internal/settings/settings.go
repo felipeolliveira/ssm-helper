@@ -33,14 +33,24 @@ type Settings struct {
 	// OpenChromeOnConnect opens Chrome when a tunnel with domains or URLs is ready.
 	OpenChromeOnConnect bool `json:"openChromeOnConnect"`
 	// CheckUpdates looks for a newer release on GitHub (release builds only).
-	CheckUpdates bool       `json:"checkUpdates"`
-	Appearance   Appearance `json:"appearance"`
+	CheckUpdates bool `json:"checkUpdates"`
+	// KeepTunnelsActive keeps SSM from ending tunnels that are idle. Off by
+	// default: the idle timeout can be a security policy of the AWS account.
+	KeepTunnelsActive bool `json:"keepTunnelsActive"`
+	// CloseToTray keeps the app running in the tray when the window closes.
+	CloseToTray bool `json:"closeToTray"`
+	// TrayNoticeShown means the user was already told about CloseToTray.
+	TrayNoticeShown bool `json:"trayNoticeShown"`
+	// Notifications tells when a tunnel is lost and cannot reconnect.
+	Notifications bool       `json:"notifications"`
+	Appearance    Appearance `json:"appearance"`
 }
 
 // Default uses env.json, shows all data, opens Chrome on connect, checks
-// for updates and uses the ssm-dark palette.
+// for updates, closes to the tray, notifies about lost tunnels and uses the
+// ssm-dark palette. Idle tunnels are not kept open.
 func Default() Settings {
-	return Settings{OpenChromeOnConnect: true, CheckUpdates: true, Appearance: DefaultAppearance()}
+	return Settings{OpenChromeOnConnect: true, CheckUpdates: true, CloseToTray: true, Notifications: true, Appearance: DefaultAppearance()}
 }
 
 // Source tells where Load read the settings from.
@@ -78,6 +88,10 @@ func Load(dir string) (Settings, []msg.Message, Source, error) {
 	s.HideSensitive = jsonfile.Bool(root, "hideSensitive", s.HideSensitive)
 	s.OpenChromeOnConnect = jsonfile.Bool(root, "openChromeOnConnect", s.OpenChromeOnConnect)
 	s.CheckUpdates = jsonfile.Bool(root, "checkUpdates", s.CheckUpdates)
+	s.KeepTunnelsActive = jsonfile.Bool(root, "keepTunnelsActive", s.KeepTunnelsActive)
+	s.CloseToTray = jsonfile.Bool(root, "closeToTray", s.CloseToTray)
+	s.TrayNoticeShown = jsonfile.Bool(root, "trayNoticeShown", s.TrayNoticeShown)
+	s.Notifications = jsonfile.Bool(root, "notifications", s.Notifications)
 	appearance, problems := ParseAppearance(jsonfile.Lookup(root, "appearance"))
 	if len(problems) == 0 {
 		s.Appearance = appearance
@@ -118,6 +132,10 @@ func Save(dir string, s Settings) error {
 		jsonfile.Key("hideSensitive"), jsonfile.BoolValue(s.HideSensitive),
 		jsonfile.Key("openChromeOnConnect"), jsonfile.BoolValue(s.OpenChromeOnConnect),
 		jsonfile.Key("checkUpdates"), jsonfile.BoolValue(s.CheckUpdates),
+		jsonfile.Key("keepTunnelsActive"), jsonfile.BoolValue(s.KeepTunnelsActive),
+		jsonfile.Key("closeToTray"), jsonfile.BoolValue(s.CloseToTray),
+		jsonfile.Key("trayNoticeShown"), jsonfile.BoolValue(s.TrayNoticeShown),
+		jsonfile.Key("notifications"), jsonfile.BoolValue(s.Notifications),
 		jsonfile.Key("appearance"), marshalAppearance(s.Appearance),
 	)
 	data, err := jsonfile.Encode(root)

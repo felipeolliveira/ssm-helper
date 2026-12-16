@@ -59,9 +59,15 @@ export function SelectEnv(arg1:string):Promise<main.EnvState>;
 
 export function SetCheckUpdates(arg1:boolean):Promise<void>;
 
+export function SetCloseToTray(arg1:boolean):Promise<void>;
+
 export function SetHideSensitive(arg1:boolean):Promise<void>;
 
+export function SetKeepTunnelsActive(arg1:boolean):Promise<void>;
+
 export function SetLanguage(arg1:string):Promise<void>;
+
+export function SetNotifications(arg1:boolean):Promise<void>;
 
 export function SetOpenChromeOnConnect(arg1:boolean):Promise<void>;
 

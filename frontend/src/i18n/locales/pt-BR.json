@@ -175,7 +175,13 @@
       "subtitle": "Valem para todos os ambientes. Ficam salvas no ssm-helper.json, ao lado do programa.",
       "language": "Idioma",
       "appearance": "Aparência",
-      "saved": "Aparência salva."
+      "saved": "Aparência salva.",
+      "keepTunnelsActive": "Manter túneis abertos quando parados",
+      "keepTunnelsActiveHint": "Evita que o SSM encerre um túnel sem uso, por padrão depois de 20 minutos. Confira antes se esse limite não é uma regra de segurança da sua empresa. Vale a partir da próxima conexão.",
+      "closeToTray": "Continuar na bandeja ao fechar a janela",
+      "closeToTrayHint": "Os túneis seguem conectados. Para encerrar o app, clique com o botão direito no ícone ao lado do relógio e escolha Sair.",
+      "notifications": "Notificar quando um túnel cair de vez",
+      "notificationsHint": "Aviso do Windows quando o app desiste de reconectar ou o login SSO expira."
     },
     "about": {
       "loading": "Carregando...",
@@ -288,13 +294,18 @@
     },
     "privacy": {
       "editHint": "Mostre os dados sensíveis (ícone de olho) para editar"
+    },
+    "tray": {
+      "open": "Abrir o SSM Helper",
+      "quit": "Sair",
+      "connecting": "conectando",
+      "stillRunning": "O app continua aberto ao lado do relógio e os túneis seguem conectados. Para encerrar, clique com o botão direito no ícone e escolha Sair."
     }
   },
   "messages": {
     "UNEXPECTED_ERROR": "Erro inesperado",
     "JSON_INVALID": "O arquivo não é um JSON válido",
     "JSON_ROOT_NOT_OBJECT": "O conteúdo principal deve ser um objeto { \"chave\": valor }",
-
     "ENV_FIELD_REQUIRED": "{path}: obrigatório",
     "ENV_SECTION_MISSING": "{section}: seção ausente",
     "ENV_NO_PROFILES": "profiles: nenhum perfil definido",
@@ -306,7 +317,6 @@
     "ENV_INVALID_REGION": "{path}: região inválida ({value}); use um nome de região AWS, como us-east-1",
     "ENV_INVALID_PORT": "{path}: porta inválida ({value}); use um número de 1 a 65535",
     "REGION_INVALID": "A região '{region}' não é uma região AWS válida",
-
     "ENV_NOT_FOUND": "Arquivo do ambiente não encontrado",
     "ENV_DOES_NOT_EXIST": "O ambiente '{name}' não existe",
     "ENV_NEW_NAME_INVALID": "Nome inválido: use apenas letras, números, '_' ou '-'",
@@ -323,7 +333,6 @@
     "ENV_MIGRATION_FAILED": "Falha ao converter os arquivos de configuração antigos {file}",
     "PROFILE_NOT_FOUND": "O perfil '{profile}' não existe",
     "TARGET_NOT_FOUND": "O target '{target}' não existe",
-
     "PALETTE_APPEARANCE_NOT_OBJECT": "appearance: deve ser um objeto",
     "PALETTE_LIST_NOT_OBJECT": "appearance.palettes: deve ser um objeto { \"nome\": { cores } }",
     "PALETTE_RESERVED_NAME": "{path}: nome reservado para uma paleta padrão",
@@ -331,14 +340,12 @@
     "PALETTE_UNKNOWN_COLOR": "{path}: cor desconhecida",
     "PALETTE_INVALID_COLOR": "{path}: cor inválida; use #rgb, #rrggbb ou #rrggbbaa",
     "PALETTE_NOT_FOUND": "appearance.palette: a paleta '{palette}' não existe",
-
     "SETTINGS_READ_FAILED": "Não foi possível ler o {file}; usando os padrões",
     "SETTINGS_DEFAULTS_USED": "{file}: a aparência padrão foi usada.",
     "SETTINGS_SAVE_FAILED": "Não foi possível salvar o {file} (a pasta do programa permite escrita?)",
     "SETTINGS_MIGRATED": "{from} convertido para {to} (o arquivo antigo foi mantido).",
     "APPEARANCE_MIGRATED": "Aparência trazida de {from} para {to}.",
     "APPEARANCE_SAVED": "Aparência salva.",
-
     "SSO_LOGIN_EXPIRED": "Sessão SSO expirada ou inexistente",
     "SSO_REGISTER_FAILED": "Falha ao registrar o cliente SSO",
     "SSO_START_FAILED": "Falha ao iniciar o login SSO",
@@ -349,7 +356,6 @@
     "SSO_LOGIN_IN_PROGRESS": "Já há um login em andamento para o perfil '{profile}'",
     "SSO_LOGIN_STARTING": "Iniciando login SSO. O navegador será aberto.",
     "SSO_LOGIN_SUCCEEDED": "Perfil '{profile}' autenticado via SSO com sucesso!",
-
     "TUNNEL_START_FAILED": "Falha ao iniciar a sessão SSM",
     "TUNNEL_PROCESS_FAILED": "Falha ao iniciar o processo do túnel",
     "TUNNEL_PORT_IN_USE": "A porta local {port} já está em uso",
@@ -369,7 +375,6 @@
     "TUNNEL_RECONNECTED": "Túnel reconectado em localhost:{port}",
     "TUNNEL_RECONNECT_GAVE_UP": "Não foi possível reconectar o túnel depois de {attempts} tentativas. Conecte de novo quando a rede voltar",
     "TUNNEL_RECONNECT_LOGIN_REQUIRED": "O túnel caiu e a sessão SSO expirou. Conecte de novo para fazer login",
-
     "CHROME_NOT_FOUND": "Chrome não encontrado neste computador",
     "CHROME_OPEN_FAILED": "Não foi possível abrir o Chrome",
     "CHROME_COMMAND": "Comando do Chrome: {detail}",
@@ -380,7 +385,6 @@
     "CHROME_PROFILE_IN_USE": "O Chrome do perfil {profile} ainda está aberto. Feche a janela dele e tente de novo.",
     "CHROME_PROFILE_CLEAR_FAILED": "Não foi possível apagar todos os arquivos do perfil {profile} do Chrome; mesmo assim, o próximo Chrome abre limpo",
     "CHROME_PROFILE_BUSY": "Os dados do perfil {profile} do Chrome estão sendo apagados. Tente de novo em instantes.",
-
     "DATA_DIR_CREATE_FAILED": "Não foi possível criar {dir}",
     "DATA_DIR_NOT_PROTECTED": "Não foi possível restringir {dir} ao seu usuário. Ela guarda o login SSO e os cookies do Chrome: mantenha o app numa pasta só sua",
     "DATA_LEGACY_DIR_UNUSED": "A pasta {legacy}, de versões anteriores, não é mais usada: o login SSO e os perfis do Chrome agora ficam em {dir}. Faça login de novo quando for pedido e apague a pasta antiga.",
@@ -395,15 +399,15 @@
     "UPDATE_COMPLETED": "Atualizado para a versão {version}.",
     "LOG_FILE_WRITE_FAILED": "Não foi possível gravar o arquivo de log em {dir}. O painel continua funcionando, mas as mensagens não estão sendo salvas",
     "LOG_DIR_OPEN_FAILED": "Não foi possível abrir a pasta de logs {dir}",
-
     "TROUBLESHOOTING_SAVED": "Arquivo de diagnóstico salvo: {file}",
     "TROUBLESHOOTING_SAVE_FAILED": "Não foi possível salvar o arquivo de diagnóstico",
-
     "LOCAL_PROFILE_UNNAMED": "O perfil nº {index} está sem nome",
     "LOCAL_PROFILE_DUPLICATE": "O perfil '{name}' está duplicado",
     "LOCAL_TARGET_UNNAMED": "O target nº {index} está sem nome",
     "LOCAL_TARGET_DUPLICATE": "O target '{name}' está duplicado",
     "LOCAL_PALETTE_UNNAMED": "Há uma paleta sem nome",
-    "LOCAL_PALETTE_DUPLICATE": "A paleta '{name}' está duplicada"
+    "LOCAL_PALETTE_DUPLICATE": "A paleta '{name}' está duplicada",
+    "TRAY_FAILED": "Não foi possível criar o ícone ao lado do relógio; fechar a janela encerra o app",
+    "NOTIFICATION_FAILED": "Não foi possível mostrar a notificação do Windows"
   }
 }

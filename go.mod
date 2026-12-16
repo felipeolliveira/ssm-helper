@@ -3,6 +3,7 @@ module github.com/felipeolliveira/ssm-helper
 go 1.26.0
 
 require (
+	fyne.io/systray v1.12.2
 	github.com/aws/aws-sdk-go-v2 v1.47.4
 	github.com/aws/aws-sdk-go-v2/service/ssm v1.81.0
 	github.com/aws/aws-sdk-go-v2/service/sso v1.38.5
@@ -11,6 +12,7 @@ require (
 	github.com/aws/session-manager-plugin v0.0.0-20261009233402-6430675a4403
 	github.com/cihub/seelog v0.0.0-20170130134532-f561c5e57575
 	github.com/wailsapp/wails/v2 v2.17.0
+	github.com/xtaci/smux v1.5.57
 	golang.org/x/sys v0.49.0
 	gopkg.in/yaml.v3 v3.0.1
 )
@@ -55,7 +57,6 @@ require (
 	github.com/valyala/bytebufferpool v1.0.0 // indirect
 	github.com/valyala/fasttemplate v1.2.2 // indirect
 	github.com/wailsapp/go-webview2 v1.0.22 // indirect
-	github.com/xtaci/smux v1.5.57 // indirect
 	go.yaml.in/yaml/v3 v3.0.5 // indirect
 	golang.org/x/crypto v0.53.0 // indirect
 	golang.org/x/net v0.56.0 // indirect

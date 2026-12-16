@@ -1,9 +1,45 @@
 import {useEffect, useMemo, useState} from 'react'
-import {api, Appearance, localMessage, Message, Palette, toMessage} from '../api'
+import {api, Appearance, localMessage, Message, Palette, Preferences, toMessage} from '../api'
 import {Icon} from '../components/Icon'
 import LanguageMenu from '../components/LanguageMenu'
 import {useI18n} from '../i18n'
 import AppearanceEditor from './AppearanceEditor'
+
+// Switches applied and saved right away
+function BehaviorCard() {
+    const {t, tm} = useI18n()
+    const [preferences, setPreferences] = useState<Preferences | null>(null)
+    const [error, setError] = useState<Message | null>(null)
+
+    useEffect(() => {
+        api.getPreferences().then(setPreferences).catch(err => setError(toMessage(err)))
+    }, [])
+
+    const options = [
+        {key: 'keepTunnelsActive', save: api.setKeepTunnelsActive},
+        {key: 'closeToTray', save: api.setCloseToTray},
+        {key: 'notifications', save: api.setNotifications},
+    ] as const
+
+    return (
+        <section className="card behavior-card">
+            {error && <div className="alert error">{tm(error)}</div>}
+            {preferences && options.map(({key, save}) => (
+                <div key={key}>
+                    <label className="switch">
+                        <input type="checkbox" checked={preferences[key]} aria-describedby={`${key}-hint`} onChange={e => {
+                            setPreferences({...preferences, [key]: e.target.checked})
+                            save(e.target.checked).catch(err => setError(toMessage(err)))
+                        }}/>
+                        <span className="switch-track"/>
+                        <span>{t(`preferences.${key}`)}</span>
+                    </label>
+                    <p id={`${key}-hint`} className="muted small">{t(`preferences.${key}Hint`)}</p>
+                </div>
+            ))}
+        </section>
+    )
+}
 
 // Preferences are global: they are stored in ssm-helper.json, not in the environments.
 export default function PreferencesView({saved, builtins, onPreview, onSaved}: {
@@ -62,6 +98,8 @@ export default function PreferencesView({saved, builtins, onPreview, onSaved}: {
                 {/* Applied and saved right away */}
                 <LanguageMenu/>
             </header>
+
+            <BehaviorCard/>
 
             <header className="page-header">
                 <h2 className="spacer">{t('preferences.appearance')}</h2>

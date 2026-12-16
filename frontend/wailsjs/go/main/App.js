@@ -110,12 +110,24 @@ export function SetCheckUpdates(arg1) {
   return window['go']['main']['App']['SetCheckUpdates'](arg1);
 }
 
+export function SetCloseToTray(arg1) {
+  return window['go']['main']['App']['SetCloseToTray'](arg1);
+}
+
 export function SetHideSensitive(arg1) {
   return window['go']['main']['App']['SetHideSensitive'](arg1);
 }
 
+export function SetKeepTunnelsActive(arg1) {
+  return window['go']['main']['App']['SetKeepTunnelsActive'](arg1);
+}
+
 export function SetLanguage(arg1) {
   return window['go']['main']['App']['SetLanguage'](arg1);
+}
+
+export function SetNotifications(arg1) {
+  return window['go']['main']['App']['SetNotifications'](arg1);
 }
 
 export function SetOpenChromeOnConnect(arg1) {

@@ -637,6 +637,10 @@ input:focus, select:focus {
     box-shadow: 0 0 0 3px var(--primary-soft);
 }
 
+/* Preferences applied right away */
+.behavior-card { display: grid; gap: 14px; padding: 18px; margin-bottom: 20px; }
+.behavior-card p { margin: 4px 0 0; }
+
 /* Appearance editor */
 .color-grid {
     display: grid;

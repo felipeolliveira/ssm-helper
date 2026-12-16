@@ -35,10 +35,10 @@ Depois disso, o app se atualiza sozinho (veja [Atualizações](#atualizações))
 
 ## Uso
 
-- **Targets**: um card por target. **Conectar** abre o túnel, fazendo o login SSO antes se a sessão tiver expirado, e o card mostra há quanto tempo está conectado. Se o túnel cair (tempo ocioso, troca de rede, suspensão), o app reconecta, em até 10 tentativas, sem zerar o tempo de conexão. Fechar o app fecha todos os túneis.
+- **Targets**: um card por target. **Conectar** abre o túnel, fazendo o login SSO antes se a sessão tiver expirado, e o card mostra há quanto tempo está conectado. Se o túnel cair (tempo ocioso, troca de rede, suspensão), o app reconecta, em até 10 tentativas, sem zerar o tempo de conexão. Fechar a janela mantém o app ao lado do relógio, com os túneis conectados (veja [Bandeja](#bandeja)).
 - **Perfis AWS**: conta, role e sessão SSO de cada perfil. **Login SSO** renova a sessão sem abrir túnel.
 - **Ambiente**: edita o ambiente ativo (veja [Ambientes](#ambientes)).
-- **Preferências**: idioma e paletas de cores.
+- **Preferências**: idioma, túneis parados, bandeja, notificações e paletas de cores.
 - **Sobre**: versão e build, **Verificar agora** para atualizações e o **Arquivo de diagnóstico**.
 - **Ambiente ativo**, acima do Log: troca de ambiente ou cria um novo.
 - **Log**: mensagens de login, túneis e atualizações, salvas também num arquivo por dia em `ssm-helper-data\logs`.
@@ -48,6 +48,14 @@ O **olho** ao lado do título liga o **modo de privacidade**, para compartilhar 
 **Login SSO**: o app abre a página do IAM Identity Center no navegador e mostra um código no topo da janela. Confira se a página mostra o mesmo código e autorize. Perfis com o mesmo `ssoUrl` compartilham o login.
 
 **Vários túneis ao mesmo tempo**: cada target usa a sua `localPort`, e só um túnel pode usar cada porta. Para abrir vários, use portas diferentes, como `8443` para QA e `9443` para produção. A tela de edição avisa quando dois targets usam a mesma porta.
+
+### Bandeja
+
+Com a janela fechada, o app continua no ícone ao lado do relógio. Clique nele para abrir a janela, ou com o botão direito para conectar e desconectar os targets do ambiente ativo. **Sair** encerra o app e fecha todos os túneis. O Windows avisa quando um túnel cai e não consegue reconectar. As duas coisas podem ser desligadas em **Preferências**.
+
+### Túneis parados
+
+O SSM encerra um túnel sem uso depois de um tempo definido na conta AWS (20 minutos por padrão), e o app reconecta. Para evitar a queda, ligue **Manter túneis abertos quando parados** em **Preferências**: o app manda um sinal vazio até a instância, que não chega ao host remoto. Esse limite pode ser uma regra de segurança da empresa, por isso a opção vem desligada. Ela exige o SSM Agent acima da versão 3.0.196 na instância e não muda a duração máxima da sessão.
 
 ## Ambientes
 
@@ -121,7 +129,7 @@ A verificação só usa um proxy definido na variável `HTTPS_PROXY`, não a con
 ssm-helper\
   ssm-helper.exe
   env.json, env.<nome>.json   ambientes
-  ssm-helper.json             preferências (ambiente, idioma, olho, paletas, verificação de atualizações)
+  ssm-helper.json             preferências (ambiente, idioma, olho, paletas, bandeja, atualizações)
   ssm-helper-data\
     sso-cache\                token do login SSO
     chrome-<perfil>\          perfis do Chrome dos targets
@@ -129,7 +137,7 @@ ssm-helper\
     logs\                     um arquivo de log por dia
 ```
 
-Nada é gravado em `%APPDATA%` ou `%LOCALAPPDATA%`. O app não lê nem altera o `~/.aws` ou as variáveis `AWS_*`, e as credenciais das roles só ficam na memória. O `ssm-helper-data` tem o token do SSO e os cookies, por isso o app o restringe ao seu usuário do Windows; trate a pasta inteira como dado pessoal. Para começar do zero, apague o `ssm-helper-data`; para só forçar um novo login SSO, apague o `ssm-helper-data\sso-cache`.
+Nada é gravado em `%APPDATA%` ou `%LOCALAPPDATA%`. A primeira notificação registra o app no Windows (chaves em `HKCU\Software\Classes`) e salva o ícone dela na pasta temporária. O app não lê nem altera o `~/.aws` ou as variáveis `AWS_*`, e as credenciais das roles só ficam na memória. O `ssm-helper-data` tem o token do SSO e os cookies, por isso o app o restringe ao seu usuário do Windows; trate a pasta inteira como dado pessoal. Para começar do zero, apague o `ssm-helper-data`; para só forçar um novo login SSO, apague o `ssm-helper-data\sso-cache`.
 
 Versões antigas usavam `config.json`/`config.yaml` e `%LOCALAPPDATA%\ssm-helper`: o app converte esses ambientes na primeira abertura e o Log mostra o que mudou. O login SSO e os perfis do Chrome não são trazidos, então faça login de novo.
 

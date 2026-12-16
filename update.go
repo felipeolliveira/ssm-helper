@@ -240,7 +240,7 @@ func (a *App) ApplyUpdate() error {
 	go func() {
 		// Lets the call return to the screen before the window closes
 		time.Sleep(300 * time.Millisecond)
-		wruntime.Quit(a.ctx)
+		a.quit()
 	}()
 	return nil
 }

@@ -28,6 +28,8 @@ After changing a bound `App` method or its types, run `wails generate module` an
 |---|---|
 | `app.go`, `update.go`, `troubleshooting.go` | Bindings used by the frontend |
 | `about.go` | Data of the About screen (version from the embedded `wails.json`, commit from `-ldflags`) |
+| `tray.go`, `tray_windows.go` | Icon next to the clock, hiding the window instead of closing, notifications |
+| `texts.go` | Texts shown without the frontend (tray, notifications), from the frontend dictionaries |
 | `main.go` | Window setup, single instance lock, start after an update |
 | `internal/env` | Reading, validating and writing environments, listing them and converting old files |
 | `internal/settings` | `ssm-helper.json`: selected environment, language, screen options, update check and palettes |

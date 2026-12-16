@@ -6,6 +6,10 @@ package msg
 const (
 	UnexpectedError = "UNEXPECTED_ERROR" // detail: the error text
 
+	// Tray and notifications
+	TrayFailed         = "TRAY_FAILED"         // detail
+	NotificationFailed = "NOTIFICATION_FAILED" // detail
+
 	// Files
 	JSONInvalid       = "JSON_INVALID"         // detail: parser error
 	JSONRootNotObject = "JSON_ROOT_NOT_OBJECT" //
