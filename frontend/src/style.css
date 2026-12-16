@@ -205,6 +205,26 @@ nav { display: flex; flex-direction: column; gap: 2px; }
     flex-wrap: wrap;
 }
 
+/* The main header of a page stays visible while the content scrolls. It covers
+   the padding of .content, so nothing shows around it, and fades at the bottom. */
+.page > .page-header:first-child {
+    position: sticky;
+    top: -40px; /* counted from inside the 28px padding of .content: 12px of the header scroll away */
+    z-index: 10;
+    margin: -28px -32px 0;
+    padding: 28px 32px 8px;
+    background: var(--bg-deep);
+}
+
+.page > .page-header:first-child::after {
+    content: '';
+    position: absolute;
+    inset: 100% 0 auto;
+    height: 12px;
+    background: linear-gradient(var(--bg-deep), transparent);
+    pointer-events: none;
+}
+
 .page-header p { margin: 2px 0 0; }
 .page-header > div:first-child { min-width: 0; max-width: 100%; }
 .page-header .mono { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

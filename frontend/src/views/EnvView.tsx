@@ -67,11 +67,15 @@ export default function EnvView({state, hasActiveTunnels, onSaved, onReload}: {
         setDraft(c => (c ? fn(c) : c))
     }
 
+    // Save is always on screen, but what went wrong shows at the top of the page
+    const showProblems = () => document.querySelector('.content')?.scrollTo({top: 0, behavior: 'smooth'})
+
     const save = async () => {
         if (!draft) return
         const local = localProblems(draft)
         if (local.length > 0) {
             setProblems(local)
+            showProblems()
             return
         }
         setSaving(true)
@@ -80,6 +84,7 @@ export default function EnvView({state, hasActiveTunnels, onSaved, onReload}: {
             const result = await api.saveEnv(draft)
             if (result.problems.length > 0) {
                 setProblems(result.problems)
+                showProblems()
             } else {
                 setProblems([])
                 setSavedNotice(true)
@@ -87,6 +92,7 @@ export default function EnvView({state, hasActiveTunnels, onSaved, onReload}: {
             }
         } catch (err) {
             setSaveError(toMessage(err))
+            showProblems()
         } finally {
             setSaving(false)
         }
