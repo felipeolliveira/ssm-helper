@@ -636,7 +636,7 @@ tr:last-child td { border-bottom: 0; }
 .list-field-note { flex-basis: 100%; }
 .list-field-add { align-self: flex-start; }
 
-input, select {
+input {
     height: 36px;
     padding: 0 12px;
     border: 1px solid var(--border-strong);
@@ -648,11 +648,10 @@ input, select {
 }
 
 input::placeholder { color: var(--text-faint); }
-input:disabled, select:disabled { color: var(--text-muted); background: var(--bg-elevated); cursor: default; }
+input:disabled { color: var(--text-muted); background: var(--bg-elevated); cursor: default; }
 .color-swatch input:disabled { cursor: default; }
-select option { background: var(--bg-card); color: var(--text-primary); }
 
-input:focus, select:focus {
+input:focus {
     outline: none;
     border-color: var(--primary);
     box-shadow: 0 0 0 3px var(--primary-soft);
@@ -942,23 +941,51 @@ input:focus, select:focus {
 .secret-input, .secret-input:focus { color: var(--text-muted); background: var(--bg-elevated); box-shadow: none; cursor: not-allowed; }
 .secret-text { filter: blur(5px); user-select: none; }
 
-/* Language picker (Preferences, top right) */
-.language-menu { position: relative; }
-.language-button { gap: 8px; }
-.language-button.open > .icon:last-child { transform: rotate(180deg); }
+/* Select.tsx */
+.select { position: relative; min-width: 0; }
+.behavior-card .select { width: 230px; }
 
-.language-options {
+.select-button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    height: 36px;
+    padding: 0 10px 0 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--bg-base);
+    color: var(--text-primary);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color var(--transition), box-shadow var(--transition);
+}
+
+.select-button > .truncate { flex: 1; min-width: 0; }
+.select-button > .icon:last-child { color: var(--text-muted); transition: transform var(--transition); }
+.select-button:hover:not(:disabled) { border-color: var(--text-muted); }
+.select-button.open, .select-button:focus-visible { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+.select-button.open > .icon:last-child { transform: rotate(180deg); }
+.select-button:disabled { color: var(--text-muted); background: var(--bg-elevated); cursor: default; }
+
+.select-options {
     position: absolute;
     top: calc(100% + 6px);
+    left: 0;
     right: 0;
     z-index: 20;
-    min-width: 210px;
+    overflow: auto;
     padding: 6px;
     border: 1px solid var(--border-strong);
     border-radius: var(--radius-md);
     background: var(--bg-card);
     box-shadow: var(--shadow-md);
 }
+
+.select-options.upwards { top: auto; bottom: calc(100% + 6px); }
+.select-options .switcher-option.focused:not(.active) { background: var(--bg-elevated); }
+.select-options .switcher-option.active.focused { background: color-mix(in srgb, var(--primary) 22%, transparent); }
 
 .flag {
     flex-shrink: 0;

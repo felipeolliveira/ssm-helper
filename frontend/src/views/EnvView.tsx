@@ -1,6 +1,7 @@
 import {ChangeEvent, useEffect, useMemo, useState} from 'react'
 import {api, Env, EnvState, emptyEnv, emptyProfile, emptyTarget, localMessage, Message, Profile, Target, toMessage} from '../api'
 import {Icon} from '../components/Icon'
+import Select from '../components/Select'
 import {Field, ListField, MasterDetail} from '../components/Form'
 import {Secret, usePrivacy, useSecretInput, useSecretText} from '../privacy'
 import {useI18n} from '../i18n'
@@ -306,7 +307,7 @@ function TargetForm({target, profiles, samePort, onChange}: {
     const {t} = useI18n()
     const {nameError, required} = useFieldChecks()
     const secret = useSecretInput()
-    const set = (field: keyof Target) => (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
+    const set = (field: keyof Target) => (e: ChangeEvent<HTMLInputElement>) =>
         onChange({...target, [field]: e.target.value})
     const profileRegion = profiles.find(p => p.name === target.profile)?.ssoRegion
 
@@ -317,10 +318,9 @@ function TargetForm({target, profiles, samePort, onChange}: {
                 <input value={target.name} onChange={set('name')} placeholder="qa-web"/>
             </Field>
             <Field label={t('env.target.profile')} error={required(target.profile)}>
-                <select value={target.profile} onChange={set('profile')}>
-                    <option value="">{t('env.target.selectProfile')}</option>
-                    {profiles.filter(p => p.name).map(p => <option key={p.name} value={p.name}>{p.name}</option>)}
-                </select>
+                <Select label={t('env.target.profile')} value={target.profile} placeholder={t('env.target.selectProfile')}
+                        options={profiles.filter(p => p.name).map(p => ({value: p.name, label: p.name}))}
+                        onChange={profile => onChange({...target, profile})}/>
             </Field>
             <Field label={t('env.target.ssmTarget')} error={required(target.ssmTarget)} hint={t('env.target.ssmTargetHint')}>
                 <input value={target.ssmTarget} {...secret(target.ssmTarget)} onChange={set('ssmTarget')} placeholder="i-0123456789abcdef0"/>

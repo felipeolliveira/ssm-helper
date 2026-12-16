@@ -1,15 +1,16 @@
 import {useEffect, useMemo, useState} from 'react'
 import {api, Appearance, CloseAction, localMessage, Message, Palette, Preferences, toMessage} from '../api'
 import {Icon} from '../components/Icon'
-import LanguageMenu from '../components/LanguageMenu'
-import {useI18n} from '../i18n'
+import {flags} from '../components/Flags'
+import Select from '../components/Select'
+import {LANGUAGES, useI18n} from '../i18n'
 import AppearanceEditor from './AppearanceEditor'
 
 type Tab = 'general' | 'appearance'
 
 // Options applied and saved right away
 function GeneralTab({version}: {version: number}) {
-    const {t, tm} = useI18n()
+    const {t, tm, lang, setLang} = useI18n()
     const [preferences, setPreferences] = useState<Preferences | null>(null)
     const [error, setError] = useState<Message | null>(null)
 
@@ -26,23 +27,29 @@ function GeneralTab({version}: {version: number}) {
         <section className="card behavior-card">
             <div className="row">
                 <span className="spacer">{t('preferences.language')}</span>
-                <LanguageMenu/>
+                <Select label={t('preferences.language')} value={lang} onChange={setLang}
+                        options={LANGUAGES.map(l => ({value: l.id, label: l.name, icon: flags[l.id]}))}/>
             </div>
             {error && <div className="alert error">{tm(error)}</div>}
             {preferences && (
                 <div>
-                    <label className="row">
+                    <div className="row">
                         <span className="spacer">{t('preferences.closeAction')}</span>
-                        <select value={preferences.closeAction} aria-describedby="closeAction-hint" onChange={e => {
-                            const closeAction = e.target.value as CloseAction
-                            setPreferences({...preferences, closeAction})
-                            api.setCloseAction(closeAction).catch(err => setError(toMessage(err)))
-                        }}>
-                            <option value="ask">{t('preferences.closeAsk')}</option>
-                            <option value="tray">{t('preferences.closeTray')}</option>
-                            <option value="quit">{t('preferences.closeQuit')}</option>
-                        </select>
-                    </label>
+                        <Select<CloseAction>
+                            label={t('preferences.closeAction')}
+                            describedBy="closeAction-hint"
+                            value={preferences.closeAction}
+                            options={[
+                                {value: 'ask', label: t('preferences.closeAsk')},
+                                {value: 'tray', label: t('preferences.closeTray')},
+                                {value: 'quit', label: t('preferences.closeQuit')},
+                            ]}
+                            onChange={closeAction => {
+                                setPreferences({...preferences, closeAction})
+                                api.setCloseAction(closeAction).catch(err => setError(toMessage(err)))
+                            }}
+                        />
+                    </div>
                     <p id="closeAction-hint" className="muted small">{t('preferences.closeActionHint')}</p>
                 </div>
             )}
