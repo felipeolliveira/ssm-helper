@@ -659,8 +659,9 @@ input:focus, select:focus {
 }
 
 /* Preferences applied right away */
-.behavior-card { display: grid; gap: 14px; padding: 18px; margin-bottom: 20px; }
+.behavior-card { display: grid; gap: 14px; padding: 18px; }
 .behavior-card p { margin: 4px 0 0; }
+.behavior-card .row { align-items: center; }
 
 /* Appearance editor */
 .color-grid {
