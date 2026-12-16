@@ -86,12 +86,18 @@ export type Message = {
 }
 
 // Screen options stored in ssm-helper.json
+// What closing the window does
+export type CloseAction = 'ask' | 'tray' | 'quit'
+
 export type Preferences = {
     // 'pt-BR', 'en' or '' (not chosen yet: follow Windows)
     language: string
     hideSensitive: boolean
     openChromeOnConnect: boolean
     checkUpdates: boolean
+    keepTunnelsActive: boolean
+    closeAction: CloseAction
+    notifications: boolean
 }
 
 export type UpdateInfo = {
@@ -227,12 +233,26 @@ export const api = {
     saveAppearance: async (a: Appearance) => ((await App.SaveAppearance(settings.Appearance.createFrom(a))) ?? []) as Message[],
     getPreferences: async (): Promise<Preferences> => {
         const p = await App.GetPreferences()
-        return {language: p.language ?? '', hideSensitive: !!p.hideSensitive, openChromeOnConnect: !!p.openChromeOnConnect, checkUpdates: !!p.checkUpdates}
+        return {
+            language: p.language ?? '',
+            hideSensitive: !!p.hideSensitive,
+            openChromeOnConnect: !!p.openChromeOnConnect,
+            checkUpdates: !!p.checkUpdates,
+            keepTunnelsActive: !!p.keepTunnelsActive,
+            closeAction: (p.closeAction || 'ask') as CloseAction,
+            notifications: !!p.notifications,
+        }
     },
     setLanguage: (lang: string) => App.SetLanguage(lang),
     setHideSensitive: (hide: boolean) => App.SetHideSensitive(hide),
     setOpenChromeOnConnect: (open: boolean) => App.SetOpenChromeOnConnect(open),
     setCheckUpdates: (check: boolean) => App.SetCheckUpdates(check),
+    setKeepTunnelsActive: (keep: boolean) => App.SetKeepTunnelsActive(keep),
+    setCloseAction: (action: CloseAction) => App.SetCloseAction(action),
+    // The close question is on screen
+    closeAskShown: () => App.CloseAskShown(),
+    closeWindow: (action: 'tray' | 'quit', remember: boolean) => App.CloseWindow(action, remember),
+    setNotifications: (enabled: boolean) => App.SetNotifications(enabled),
     getUpdateInfo: async (): Promise<UpdateInfo> => ({...(await App.GetUpdateInfo())}),
     checkUpdate: async (): Promise<UpdateInfo> => ({...(await App.CheckUpdate())}),
     applyUpdate: () => App.ApplyUpdate(),
@@ -263,6 +283,8 @@ export function envLabel(name: string) {
 
 export const events = {
     onTunnelState: (cb: (s: TunnelState) => void) => EventsOn('tunnel:state', cb),
+    // The user closed the window and has to choose what it does
+    onCloseAsk: (cb: () => void) => EventsOn('close:ask', cb),
     onLog: (cb: (e: LogEntry) => void) => EventsOn('log', cb),
     onSSOCode: (cb: (c: SSOCode) => void) => EventsOn('sso:code', cb),
     onUpdateAvailable: (cb: (info: UpdateInfo) => void) => EventsOn('update:available', cb),

@@ -39,8 +39,8 @@ func main() {
 
 	err = wails.Run(&options.App{
 		Title:     "SSM Helper",
-		Width:     1120,
-		Height:    780,
+		Width:     1280,
+		Height:    720,
 		MinWidth:  820,
 		MinHeight: 560,
 		AssetServer: &assetserver.Options{
@@ -48,6 +48,7 @@ func main() {
 		},
 		BackgroundColour: app.startupBackground(),
 		OnStartup:        app.startupHook,
+		OnBeforeClose:    app.beforeClose,
 		OnShutdown:       app.shutdown,
 		Windows: &windows.Options{
 			// Keep the WebView2 data in the app folder instead of %APPDATA%
@@ -55,6 +56,8 @@ func main() {
 		},
 		SingleInstanceLock: &options.SingleInstanceLock{
 			UniqueId: "ssm-helper-3f6c1a2e",
+			// Opening the app again brings back the window hidden in the tray
+			OnSecondInstanceLaunch: func(options.SecondInstanceData) { app.showWindow() },
 		},
 		Bind: []interface{}{
 			app,

@@ -72,6 +72,7 @@ func isPluginNoise(line string) bool {
 // RunPlugin runs the Session Manager plugin with the arguments after PluginArg.
 func RunPlugin(args []string) {
 	setupPluginLog()
+	enableKeepAlive()
 	session.ValidateInputAndStartSession(args, os.Stdout)
 }
 
@@ -105,8 +106,9 @@ type Session struct {
 	lastLine  atomic.Value // string
 }
 
-// Start opens the tunnel for the target. logf receives the plugin output.
-func Start(ctx context.Context, creds aws.Credentials, p env.Profile, t env.Target, logf func(string)) (*Session, error) {
+// Start opens the tunnel for the target. keepAlive keeps SSM from ending it
+// while it is idle. logf receives the plugin output.
+func Start(ctx context.Context, creds aws.Credentials, p env.Profile, t env.Target, keepAlive bool, logf func(string)) (*Session, error) {
 	if err := checkPortFree(t.LocalPort); err != nil {
 		return nil, err
 	}
@@ -157,6 +159,9 @@ func Start(ctx context.Context, creds aws.Credentials, p env.Profile, t env.Targ
 		fmt.Sprintf("https://ssm.%s.amazonaws.com", region),
 	)
 	cmd.Env = pluginEnv(creds, region, string(response))
+	if keepAlive {
+		cmd.Env = append(cmd.Env, keepAliveEnv+"=1")
+	}
 	configureCommand(cmd)
 
 	stdout, err := cmd.StdoutPipe()
@@ -254,7 +259,7 @@ func pluginEnv(creds aws.Credentials, region, response string) []string {
 	}
 	for _, kv := range os.Environ() {
 		name, _, _ := strings.Cut(kv, "=")
-		if strings.HasPrefix(strings.ToUpper(name), "AWS_") {
+		if upper := strings.ToUpper(name); strings.HasPrefix(upper, "AWS_") || upper == keepAliveEnv {
 			continue
 		}
 		env = append(env, kv)

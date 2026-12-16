@@ -17,7 +17,7 @@ func TestSaveLoadRoundTrip(t *testing.T) {
 	teal := builtinPalette(PaletteSSMDark)
 	teal.Name, teal.BuiltIn = "teal", false
 	teal.Colors["primary"] = "#2dd4bf"
-	s = Settings{ActiveEnv: "qa", Language: "en", HideSensitive: true, OpenChromeOnConnect: false, Appearance: Appearance{Palette: "teal", Palettes: []Palette{teal}}}
+	s = Settings{ActiveEnv: "qa", Language: "en", HideSensitive: true, OpenChromeOnConnect: false, KeepTunnelsActive: true, CloseAction: CloseQuit, Appearance: Appearance{Palette: "teal", Palettes: []Palette{teal}}}
 	if err := Save(dir, s); err != nil {
 		t.Fatal(err)
 	}
@@ -44,7 +44,7 @@ func TestLoadLegacyFile(t *testing.T) {
 		t.Fatalf("problems=%v source=%v err=%v", problems, source, err)
 	}
 	teal := s.Appearance.ActivePalette()
-	if s.HideSensitive || !s.OpenChromeOnConnect || !s.CheckUpdates {
+	if s.HideSensitive || !s.OpenChromeOnConnect || !s.CheckUpdates || s.KeepTunnelsActive || s.CloseAction != CloseAsk || !s.Notifications {
 		t.Errorf("legacy file should use the default preferences: %+v", s)
 	}
 	if s.ActiveEnv != "qa" || teal.Name != "teal" || teal.Colors["bgDeep"] != "#07100f" || teal.Colors["primary600"] != "#14b8a6" {
@@ -66,5 +66,16 @@ func TestValidateAppearance(t *testing.T) {
 func TestValidLanguage(t *testing.T) {
 	if ValidLanguage("en") != "en" || ValidLanguage("pt-BR") != "pt-BR" || ValidLanguage("fr") != "" {
 		t.Error("ValidLanguage accepted or rejected the wrong values")
+	}
+}
+
+func TestLoadUnknownCloseAction(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, FileName), []byte(`{"closeAction": "explode"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s, _, _, err := Load(dir)
+	if err != nil || s.CloseAction != CloseAsk {
+		t.Errorf("CloseAction = %q, want %q (%v)", s.CloseAction, CloseAsk, err)
 	}
 }

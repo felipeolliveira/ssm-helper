@@ -22,8 +22,16 @@ export function ClearChromeProfile(arg1) {
   return window['go']['main']['App']['ClearChromeProfile'](arg1);
 }
 
+export function CloseAskShown() {
+  return window['go']['main']['App']['CloseAskShown']();
+}
+
 export function CloseChrome(arg1) {
   return window['go']['main']['App']['CloseChrome'](arg1);
+}
+
+export function CloseWindow(arg1, arg2) {
+  return window['go']['main']['App']['CloseWindow'](arg1, arg2);
 }
 
 export function Connect(arg1, arg2) {
@@ -110,12 +118,24 @@ export function SetCheckUpdates(arg1) {
   return window['go']['main']['App']['SetCheckUpdates'](arg1);
 }
 
+export function SetCloseAction(arg1) {
+  return window['go']['main']['App']['SetCloseAction'](arg1);
+}
+
 export function SetHideSensitive(arg1) {
   return window['go']['main']['App']['SetHideSensitive'](arg1);
 }
 
+export function SetKeepTunnelsActive(arg1) {
+  return window['go']['main']['App']['SetKeepTunnelsActive'](arg1);
+}
+
 export function SetLanguage(arg1) {
   return window['go']['main']['App']['SetLanguage'](arg1);
+}
+
+export function SetNotifications(arg1) {
+  return window['go']['main']['App']['SetNotifications'](arg1);
 }
 
 export function SetOpenChromeOnConnect(arg1) {

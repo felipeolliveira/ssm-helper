@@ -205,6 +205,27 @@ nav { display: flex; flex-direction: column; gap: 2px; }
     flex-wrap: wrap;
 }
 
+/* The main header of a page stays visible while the content scrolls. It covers
+   the padding of .content, blurs what goes behind it and fades at the bottom. */
+.page > .page-header:first-child {
+    position: sticky;
+    top: -40px; /* counted from inside the 28px padding of .content: 12px of the header scroll away */
+    z-index: 10;
+    margin: -28px -32px 0;
+    padding: 28px 32px 8px;
+}
+
+.page > .page-header:first-child::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 -12px;
+    z-index: -1;
+    background: color-mix(in srgb, var(--bg-deep) 65%, transparent);
+    backdrop-filter: blur(14px);
+    mask-image: linear-gradient(#000 calc(100% - 14px), transparent);
+    pointer-events: none;
+}
+
 .page-header p { margin: 2px 0 0; }
 .page-header > div:first-child { min-width: 0; max-width: 100%; }
 .page-header .mono { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -605,6 +626,7 @@ tr:last-child td { border-bottom: 0; }
 .field-label { font-size: 12.5px; font-weight: 600; color: var(--text-secondary); }
 .field-hint { font-size: 12px; color: var(--text-muted); }
 .field-error { font-size: 12px; color: var(--danger); }
+.field-warning { font-size: 12px; color: var(--warning); }
 
 /* One input per value, with remove buttons and an add button below */
 .list-field { display: flex; flex-direction: column; gap: 6px; }
@@ -614,7 +636,7 @@ tr:last-child td { border-bottom: 0; }
 .list-field-note { flex-basis: 100%; }
 .list-field-add { align-self: flex-start; }
 
-input, select {
+input {
     height: 36px;
     padding: 0 12px;
     border: 1px solid var(--border-strong);
@@ -626,15 +648,19 @@ input, select {
 }
 
 input::placeholder { color: var(--text-faint); }
-input:disabled, select:disabled { color: var(--text-muted); background: var(--bg-elevated); cursor: default; }
+input:disabled { color: var(--text-muted); background: var(--bg-elevated); cursor: default; }
 .color-swatch input:disabled { cursor: default; }
-select option { background: var(--bg-card); color: var(--text-primary); }
 
-input:focus, select:focus {
+input:focus {
     outline: none;
     border-color: var(--primary);
     box-shadow: 0 0 0 3px var(--primary-soft);
 }
+
+/* Preferences applied right away */
+.behavior-card { display: grid; gap: 14px; padding: 18px; }
+.behavior-card p { margin: 4px 0 0; }
+.behavior-card .row { align-items: center; }
 
 /* Appearance editor */
 .color-grid {
@@ -869,6 +895,45 @@ input:focus, select:focus {
 .radio { display: flex; align-items: center; gap: 8px; color: var(--text-secondary); cursor: pointer; }
 .radio input { width: 16px; height: 16px; margin: 0; accent-color: var(--primary); }
 
+/* Checkbox.tsx: the native input is only hidden from view, so the keyboard and screen readers still use it */
+.checkbox {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 14px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    color: var(--text-primary);
+    cursor: pointer;
+    transition: background var(--transition), border-color var(--transition), box-shadow var(--transition);
+}
+
+.checkbox input { position: absolute; width: 1px; height: 1px; padding: 0; opacity: 0; }
+
+.checkbox-mark {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    margin-top: 1px;
+    border: 1px solid var(--text-muted);
+    border-radius: 5px;
+    color: transparent;
+    transition: background var(--transition), border-color var(--transition), color var(--transition);
+}
+
+.checkbox-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.checkbox-hint { font-size: 12px; color: var(--text-muted); }
+
+.checkbox:hover { background: var(--bg-elevated); border-color: var(--text-muted); }
+.checkbox:has(input:checked) { background: var(--primary-soft); border-color: var(--primary); }
+.checkbox:has(input:checked):hover { background: color-mix(in srgb, var(--primary) 22%, transparent); }
+.checkbox input:checked + .checkbox-mark { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.checkbox:has(input:focus-visible) { box-shadow: 0 0 0 3px var(--primary-soft); border-color: var(--primary); }
+.checkbox:has(input:disabled) { opacity: .5; pointer-events: none; }
+
 /* Privacy mode: sensitive values are masked on screen */
 .brand-text { flex: 1; min-width: 0; }
 .privacy-toggle { flex-shrink: 0; color: var(--text-muted); }
@@ -876,23 +941,51 @@ input:focus, select:focus {
 .secret-input, .secret-input:focus { color: var(--text-muted); background: var(--bg-elevated); box-shadow: none; cursor: not-allowed; }
 .secret-text { filter: blur(5px); user-select: none; }
 
-/* Language picker (Preferences, top right) */
-.language-menu { position: relative; }
-.language-button { gap: 8px; }
-.language-button.open > .icon:last-child { transform: rotate(180deg); }
+/* Select.tsx */
+.select { position: relative; min-width: 0; }
+.behavior-card .select { width: 230px; }
 
-.language-options {
+.select-button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    height: 36px;
+    padding: 0 10px 0 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--bg-base);
+    color: var(--text-primary);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color var(--transition), box-shadow var(--transition);
+}
+
+.select-button > .truncate { flex: 1; min-width: 0; }
+.select-button > .icon:last-child { color: var(--text-muted); transition: transform var(--transition); }
+.select-button:hover:not(:disabled) { border-color: var(--text-muted); }
+.select-button.open, .select-button:focus-visible { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+.select-button.open > .icon:last-child { transform: rotate(180deg); }
+.select-button:disabled { color: var(--text-muted); background: var(--bg-elevated); cursor: default; }
+
+.select-options {
     position: absolute;
     top: calc(100% + 6px);
+    left: 0;
     right: 0;
     z-index: 20;
-    min-width: 210px;
+    overflow: auto;
     padding: 6px;
     border: 1px solid var(--border-strong);
     border-radius: var(--radius-md);
     background: var(--bg-card);
     box-shadow: var(--shadow-md);
 }
+
+.select-options.upwards { top: auto; bottom: calc(100% + 6px); }
+.select-options .switcher-option.focused:not(.active) { background: var(--bg-elevated); }
+.select-options .switcher-option.active.focused { background: color-mix(in srgb, var(--primary) 22%, transparent); }
 
 .flag {
     flex-shrink: 0;

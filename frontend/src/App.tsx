@@ -26,6 +26,7 @@ import SSOBanner from './components/SSOBanner'
 import UpdateBanner from './components/UpdateBanner'
 import EnvSwitcher from './components/EnvSwitcher'
 import NewEnvDialog from './components/NewEnvDialog'
+import CloseDialog from './components/CloseDialog'
 import {Icon, IconName} from './components/Icon'
 import {usePrivacy} from './privacy'
 import {useI18n} from './i18n'
@@ -54,6 +55,9 @@ export default function App() {
     // Unsaved palette edits from the appearance screen, shown live
     const [previewAppearance, setPreviewAppearance] = useState<Appearance | null>(null)
     const [newEnvOpen, setNewEnvOpen] = useState(false)
+    const [closeAsked, setCloseAsked] = useState(false)
+    // Changes when the close dialog saves a choice, so an open Preferences screen reads it
+    const [preferencesVersion, setPreferencesVersion] = useState(0)
     const privacy = usePrivacy()
 
     const currentEnv = envState?.env ?? null
@@ -128,6 +132,10 @@ export default function App() {
             if (s.status === 'connected' || s.status === 'error') refreshProfiles()
             if (s.status === 'connected' || s.status === 'idle' || s.status === 'error') refreshEnvList()
         })
+        const offClose = events.onCloseAsk(() => {
+            setCloseAsked(true)
+            api.closeAskShown().catch(() => {})
+        })
         const offLog = events.onLog(entry => addLogs([entry]))
         api.getUpdateInfo().then(setUpdateInfo).catch(() => {})
         const offUpdate = events.onUpdateAvailable(info => {
@@ -147,6 +155,7 @@ export default function App() {
         })
         return () => {
             offState()
+            offClose()
             offLog()
             offCode()
             offUpdate()
@@ -234,6 +243,7 @@ export default function App() {
                         <PreferencesView
                             saved={appearanceState.appearance}
                             builtins={appearanceState.builtins}
+                            version={preferencesVersion}
                             onPreview={setPreviewAppearance}
                             onSaved={a => setAppearanceState(s => (s ? {...s, appearance: a} : s))}
                         />
@@ -278,6 +288,19 @@ export default function App() {
                     }])}
                 />
             </main>
+
+            {closeAsked && (
+                <CloseDialog
+                    activeTunnels={Object.values(tunnels).filter(t => t.status === 'connected').length}
+                    onCancel={() => setCloseAsked(false)}
+                    onChoose={(action, remember) => {
+                        setCloseAsked(false)
+                        api.closeWindow(action, remember)
+                            .then(() => remember && setPreferencesVersion(v => v + 1))
+                            .catch(err => setLoadError(toMessage(err)))
+                    }}
+                />
+            )}
 
             {newEnvOpen && envList && (
                 <NewEnvDialog

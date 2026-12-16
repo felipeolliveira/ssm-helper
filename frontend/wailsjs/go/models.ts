@@ -315,6 +315,9 @@ export namespace main {
 	    hideSensitive: boolean;
 	    openChromeOnConnect: boolean;
 	    checkUpdates: boolean;
+	    keepTunnelsActive: boolean;
+	    closeAction: string;
+	    notifications: boolean;
 	
 	    static createFrom(source: any = {}) {
 	        return new Preferences(source);
@@ -326,6 +329,9 @@ export namespace main {
 	        this.hideSensitive = source["hideSensitive"];
 	        this.openChromeOnConnect = source["openChromeOnConnect"];
 	        this.checkUpdates = source["checkUpdates"];
+	        this.keepTunnelsActive = source["keepTunnelsActive"];
+	        this.closeAction = source["closeAction"];
+	        this.notifications = source["notifications"];
 	    }
 	}
 	export class ProfileStatus {

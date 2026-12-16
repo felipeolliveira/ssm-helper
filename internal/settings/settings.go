@@ -7,6 +7,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 
 	"gopkg.in/yaml.v3"
 
@@ -23,6 +24,15 @@ const (
 // Languages the frontend has dictionaries for.
 var Languages = []string{"pt-BR", "en"}
 
+// What closing the window does.
+const (
+	CloseAsk  = "ask"  // asks every time
+	CloseTray = "tray" // keeps the app running in the tray
+	CloseQuit = "quit" // closes the app and its tunnels
+)
+
+var CloseActions = []string{CloseAsk, CloseTray, CloseQuit}
+
 type Settings struct {
 	// ActiveEnv is the selected environment name; env.DefaultName is env.json.
 	ActiveEnv string `json:"activeEnv"`
@@ -33,14 +43,22 @@ type Settings struct {
 	// OpenChromeOnConnect opens Chrome when a tunnel with domains or URLs is ready.
 	OpenChromeOnConnect bool `json:"openChromeOnConnect"`
 	// CheckUpdates looks for a newer release on GitHub (release builds only).
-	CheckUpdates bool       `json:"checkUpdates"`
-	Appearance   Appearance `json:"appearance"`
+	CheckUpdates bool `json:"checkUpdates"`
+	// KeepTunnelsActive keeps SSM from ending tunnels that are idle. Off by
+	// default: the idle timeout can be a security policy of the AWS account.
+	KeepTunnelsActive bool `json:"keepTunnelsActive"`
+	// CloseAction is what closing the window does, one of CloseActions.
+	CloseAction string `json:"closeAction"`
+	// Notifications tells when a tunnel is lost and cannot reconnect.
+	Notifications bool       `json:"notifications"`
+	Appearance    Appearance `json:"appearance"`
 }
 
 // Default uses env.json, shows all data, opens Chrome on connect, checks
-// for updates and uses the ssm-dark palette.
+// for updates, asks what closing the window does, notifies about lost tunnels
+// and uses the ssm-dark palette. Idle tunnels are not kept open.
 func Default() Settings {
-	return Settings{OpenChromeOnConnect: true, CheckUpdates: true, Appearance: DefaultAppearance()}
+	return Settings{OpenChromeOnConnect: true, CheckUpdates: true, CloseAction: CloseAsk, Notifications: true, Appearance: DefaultAppearance()}
 }
 
 // Source tells where Load read the settings from.
@@ -78,6 +96,11 @@ func Load(dir string) (Settings, []msg.Message, Source, error) {
 	s.HideSensitive = jsonfile.Bool(root, "hideSensitive", s.HideSensitive)
 	s.OpenChromeOnConnect = jsonfile.Bool(root, "openChromeOnConnect", s.OpenChromeOnConnect)
 	s.CheckUpdates = jsonfile.Bool(root, "checkUpdates", s.CheckUpdates)
+	s.KeepTunnelsActive = jsonfile.Bool(root, "keepTunnelsActive", s.KeepTunnelsActive)
+	if action := jsonfile.Field(root, "closeAction"); slices.Contains(CloseActions, action) {
+		s.CloseAction = action
+	}
+	s.Notifications = jsonfile.Bool(root, "notifications", s.Notifications)
 	appearance, problems := ParseAppearance(jsonfile.Lookup(root, "appearance"))
 	if len(problems) == 0 {
 		s.Appearance = appearance
@@ -113,11 +136,13 @@ func ValidateAppearance(a Appearance) ([]msg.Message, error) {
 
 // Save writes the settings to FileName in dir.
 func Save(dir string, s Settings) error {
-	root := jsonfile.Strings("activeEnv", s.ActiveEnv, "language", s.Language)
+	root := jsonfile.Strings("activeEnv", s.ActiveEnv, "language", s.Language, "closeAction", s.CloseAction)
 	root.Content = append(root.Content,
 		jsonfile.Key("hideSensitive"), jsonfile.BoolValue(s.HideSensitive),
 		jsonfile.Key("openChromeOnConnect"), jsonfile.BoolValue(s.OpenChromeOnConnect),
 		jsonfile.Key("checkUpdates"), jsonfile.BoolValue(s.CheckUpdates),
+		jsonfile.Key("keepTunnelsActive"), jsonfile.BoolValue(s.KeepTunnelsActive),
+		jsonfile.Key("notifications"), jsonfile.BoolValue(s.Notifications),
 		jsonfile.Key("appearance"), marshalAppearance(s.Appearance),
 	)
 	data, err := jsonfile.Encode(root)

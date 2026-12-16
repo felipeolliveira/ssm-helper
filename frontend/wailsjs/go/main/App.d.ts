@@ -15,7 +15,11 @@ export function CheckUpdate():Promise<main.UpdateInfo>;
 
 export function ClearChromeProfile(arg1:string):Promise<void>;
 
+export function CloseAskShown():Promise<void>;
+
 export function CloseChrome(arg1:string):Promise<void>;
+
+export function CloseWindow(arg1:string,arg2:boolean):Promise<void>;
 
 export function Connect(arg1:string,arg2:boolean):Promise<void>;
 
@@ -59,9 +63,15 @@ export function SelectEnv(arg1:string):Promise<main.EnvState>;
 
 export function SetCheckUpdates(arg1:boolean):Promise<void>;
 
+export function SetCloseAction(arg1:string):Promise<void>;
+
 export function SetHideSensitive(arg1:boolean):Promise<void>;
 
+export function SetKeepTunnelsActive(arg1:boolean):Promise<void>;
+
 export function SetLanguage(arg1:string):Promise<void>;
+
+export function SetNotifications(arg1:boolean):Promise<void>;
 
 export function SetOpenChromeOnConnect(arg1:boolean):Promise<void>;
 

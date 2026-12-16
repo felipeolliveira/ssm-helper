@@ -40,6 +40,7 @@ const (
 // Events emitted to the frontend
 const (
 	eventTunnelState = "tunnel:state"
+	eventCloseAsk    = "close:ask"
 	eventLog         = "log"
 	eventSSOCode     = "sso:code"
 	eventChromeOpen  = "chrome:open"
@@ -143,6 +144,12 @@ type App struct {
 	notified       string // release already announced
 	blocked        string // release whose signature did not match
 	applyingUpdate bool
+
+	tray       tray
+	quitting   bool // closing the app, not just its window
+	closeAsked bool // asked what closing does and the screen did not answer yet
+	notifyOnce sync.Once
+	notifyErr  error
 }
 
 func NewApp(dir, dataDir string) *App {
@@ -230,13 +237,15 @@ func (a *App) loadSettings() {
 
 func (a *App) startupHook(ctx context.Context) {
 	a.ctx = ctx
+	a.tray.start(a)
 	go a.checkUpdatesLoop()
 	// Chrome windows left open from before a restart get Close Chrome and Clear too
 	go a.chrome.Adopt(chrome.ProfileDirs(a.dataDir))
 }
 
-// shutdown closes every tunnel when the window closes.
+// shutdown closes every tunnel when the app closes.
 func (a *App) shutdown(context.Context) {
+	a.tray.stop()
 	a.mu.Lock()
 	for _, cancel := range a.cancels {
 		cancel()
@@ -366,6 +375,7 @@ func (a *App) GetEnv() EnvState {
 		a.current = nil
 	}
 	a.mu.Unlock()
+	a.refreshTray()
 	return state
 }
 
@@ -390,6 +400,9 @@ type Preferences struct {
 	HideSensitive       bool   `json:"hideSensitive"`
 	OpenChromeOnConnect bool   `json:"openChromeOnConnect"`
 	CheckUpdates        bool   `json:"checkUpdates"`
+	KeepTunnelsActive   bool   `json:"keepTunnelsActive"`
+	CloseAction         string `json:"closeAction"`
+	Notifications       bool   `json:"notifications"`
 }
 
 // GetPreferences returns the screen options stored in ssm-helper.json.
@@ -401,6 +414,9 @@ func (a *App) GetPreferences() Preferences {
 		HideSensitive:       a.settings.HideSensitive,
 		OpenChromeOnConnect: a.settings.OpenChromeOnConnect,
 		CheckUpdates:        a.settings.CheckUpdates,
+		KeepTunnelsActive:   a.settings.KeepTunnelsActive,
+		CloseAction:         a.settings.CloseAction,
+		Notifications:       a.settings.Notifications,
 	}
 }
 
@@ -410,6 +426,7 @@ func (a *App) SetLanguage(lang string) {
 	a.settings.Language = settings.ValidLanguage(lang)
 	a.mu.Unlock()
 	a.saveSettings()
+	a.refreshTray()
 }
 
 // SetHideSensitive turns the privacy mode on or off.
@@ -424,6 +441,34 @@ func (a *App) SetHideSensitive(hide bool) {
 func (a *App) SetOpenChromeOnConnect(open bool) {
 	a.mu.Lock()
 	a.settings.OpenChromeOnConnect = open
+	a.mu.Unlock()
+	a.saveSettings()
+}
+
+// SetKeepTunnelsActive chooses whether idle tunnels are kept open. Tunnels
+// already connected change when they connect again.
+func (a *App) SetKeepTunnelsActive(keep bool) {
+	a.mu.Lock()
+	a.settings.KeepTunnelsActive = keep
+	a.mu.Unlock()
+	a.saveSettings()
+}
+
+// SetCloseAction chooses what closing the window does (settings.CloseActions).
+func (a *App) SetCloseAction(action string) {
+	if !slices.Contains(settings.CloseActions, action) {
+		return
+	}
+	a.mu.Lock()
+	a.settings.CloseAction = action
+	a.mu.Unlock()
+	a.saveSettings()
+}
+
+// SetNotifications turns the Windows notifications about lost tunnels on or off.
+func (a *App) SetNotifications(enabled bool) {
+	a.mu.Lock()
+	a.settings.Notifications = enabled
 	a.mu.Unlock()
 	a.saveSettings()
 }
@@ -747,6 +792,7 @@ func (a *App) connect(ctx context.Context, envName string, p env.Profile, t env.
 			}
 			a.logf(t.Name, m)
 			set(StatusError, m)
+			a.notifyTunnel(t.Name, m)
 			return
 		}
 
@@ -772,6 +818,7 @@ func (a *App) connect(ctx context.Context, envName string, p env.Profile, t env.
 			m := msg.New(msg.TunnelReconnectLoginRequired)
 			a.logf(t.Name, m)
 			set(StatusError, m)
+			a.notifyTunnel(t.Name, m)
 			return
 		}
 		if err != nil {
@@ -795,7 +842,10 @@ func (a *App) connect(ctx context.Context, envName string, p env.Profile, t env.
 // local port listens.
 func (a *App) runSession(ctx context.Context, envName string, creds aws.Credentials, p env.Profile, t env.Target, since time.Time, onReady func()) sessionResult {
 	key := tunnelKey(envName, t.Name)
-	s, err := tunnel.Start(ctx, creds, p, t, func(line string) {
+	a.mu.Lock()
+	keepAlive := a.settings.KeepTunnelsActive
+	a.mu.Unlock()
+	s, err := tunnel.Start(ctx, creds, p, t, keepAlive, func(line string) {
 		a.logf(t.Name, msg.Message{Code: msg.TunnelPluginOutput, Detail: line})
 	})
 	if err != nil {
@@ -962,6 +1012,10 @@ func (a *App) publishState(st TunnelState) {
 	a.mu.Lock()
 	a.states[tunnelKey(st.Env, st.Target)] = st
 	a.mu.Unlock()
+	a.refreshTray()
+	if st.Status == StatusLogin {
+		a.showWindow() // it has the code to check in the browser
+	}
 	wruntime.EventsEmit(a.ctx, eventTunnelState, st)
 }
 

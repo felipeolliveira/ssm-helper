@@ -143,6 +143,7 @@
         "remotePort": "Remote port",
         "localPort": "Local port",
         "localPortHint": "Port exposed on your machine.",
+        "localPortShared": "Also used by {targets}. Only one of them can be connected at a time.",
         "browser": "Browser (optional)",
         "dnsHosts": "Domains in Chrome (dnsHosts)",
         "dnsHostsHint": "One per line; pasting a list splits it. The Chrome opened by the app resolves these domains to the tunnel. Wildcards work, like *.qa.example.com.",
@@ -173,8 +174,18 @@
       "title": "Preferences",
       "subtitle": "They apply to every environment and are saved in ssm-helper.json, next to the program.",
       "language": "Language",
+      "general": "General",
       "appearance": "Appearance",
-      "saved": "Appearance saved."
+      "saved": "Appearance saved.",
+      "keepTunnelsActive": "Keep idle tunnels open",
+      "keepTunnelsActiveHint": "Keeps SSM from ending an unused tunnel, after 20 minutes by default. Check first that this limit is not a security rule of your company. Applies from the next connection.",
+      "notifications": "Notify when a tunnel is lost",
+      "notificationsHint": "A Windows notification when the app gives up reconnecting or the SSO login expires.",
+      "closeAction": "When the window closes",
+      "closeAsk": "Always ask",
+      "closeTray": "Stay in the tray",
+      "closeQuit": "Quit the app",
+      "closeActionHint": "In the tray, the app stays in the icon next to the clock and the tunnels stay connected. Quitting closes every tunnel."
     },
     "about": {
       "loading": "Loading...",
@@ -287,13 +298,28 @@
     },
     "privacy": {
       "editHint": "Show sensitive data (eye icon) to edit"
+    },
+    "tray": {
+      "open": "Open SSM Helper",
+      "quit": "Quit",
+      "connecting": "connecting"
+    },
+    "close": {
+      "title": "Close SSM Helper?",
+      "tray": "In the tray, the app stays in the icon next to the clock and the tunnels keep working.",
+      "quitNone": "Quitting closes the app completely. No tunnel is connected.",
+      "quitOne": "Quitting closes the app completely and disconnects 1 tunnel.",
+      "quitMany": "Quitting closes the app completely and disconnects {count} tunnels.",
+      "remember": "Remember my choice and stop asking",
+      "rememberHint": "To be asked again, use Preferences → General → When the window closes.",
+      "quitAction": "Quit the app",
+      "trayAction": "Stay in the tray"
     }
   },
   "messages": {
     "UNEXPECTED_ERROR": "Unexpected error",
     "JSON_INVALID": "The file is not valid JSON",
     "JSON_ROOT_NOT_OBJECT": "The top level must be an object { \"key\": value }",
-
     "ENV_FIELD_REQUIRED": "{path}: required",
     "ENV_SECTION_MISSING": "{section}: section missing",
     "ENV_NO_PROFILES": "profiles: no profile defined",
@@ -305,7 +331,6 @@
     "ENV_INVALID_REGION": "{path}: invalid region ({value}); use an AWS region name, such as us-east-1",
     "ENV_INVALID_PORT": "{path}: invalid port ({value}); use a number from 1 to 65535",
     "REGION_INVALID": "'{region}' is not a valid AWS region",
-
     "ENV_NOT_FOUND": "Environment file not found",
     "ENV_DOES_NOT_EXIST": "Environment '{name}' does not exist",
     "ENV_NEW_NAME_INVALID": "Invalid name: use only letters, numbers, '_' or '-'",
@@ -322,7 +347,6 @@
     "ENV_MIGRATION_FAILED": "Could not convert the old configuration files {file}",
     "PROFILE_NOT_FOUND": "Profile '{profile}' does not exist",
     "TARGET_NOT_FOUND": "Target '{target}' does not exist",
-
     "PALETTE_APPEARANCE_NOT_OBJECT": "appearance: must be an object",
     "PALETTE_LIST_NOT_OBJECT": "appearance.palettes: must be an object { \"name\": { colors } }",
     "PALETTE_RESERVED_NAME": "{path}: name reserved for a built-in palette",
@@ -330,14 +354,12 @@
     "PALETTE_UNKNOWN_COLOR": "{path}: unknown color",
     "PALETTE_INVALID_COLOR": "{path}: invalid color; use #rgb, #rrggbb or #rrggbbaa",
     "PALETTE_NOT_FOUND": "appearance.palette: palette '{palette}' does not exist",
-
     "SETTINGS_READ_FAILED": "Could not read {file}; using the defaults",
     "SETTINGS_DEFAULTS_USED": "{file}: the default appearance was used.",
     "SETTINGS_SAVE_FAILED": "Could not save {file} (can the program folder be written to?)",
     "SETTINGS_MIGRATED": "{from} converted to {to} (the old file was kept).",
     "APPEARANCE_MIGRATED": "Appearance brought from {from} to {to}.",
     "APPEARANCE_SAVED": "Appearance saved.",
-
     "SSO_LOGIN_EXPIRED": "SSO session expired or missing",
     "SSO_REGISTER_FAILED": "Could not register the SSO client",
     "SSO_START_FAILED": "Could not start the SSO login",
@@ -348,7 +370,6 @@
     "SSO_LOGIN_IN_PROGRESS": "A login is already in progress for profile '{profile}'",
     "SSO_LOGIN_STARTING": "Starting SSO login. The browser will open.",
     "SSO_LOGIN_SUCCEEDED": "Profile '{profile}' signed in via SSO!",
-
     "TUNNEL_START_FAILED": "Could not start the SSM session",
     "TUNNEL_PROCESS_FAILED": "Could not start the tunnel process",
     "TUNNEL_PORT_IN_USE": "Local port {port} is already in use",
@@ -368,7 +389,6 @@
     "TUNNEL_RECONNECTED": "Tunnel reconnected on localhost:{port}",
     "TUNNEL_RECONNECT_GAVE_UP": "Could not reconnect the tunnel after {attempts} attempts. Connect again when the network is back",
     "TUNNEL_RECONNECT_LOGIN_REQUIRED": "The tunnel dropped and the SSO session has expired. Connect again to sign in",
-
     "CHROME_NOT_FOUND": "Chrome was not found on this computer",
     "CHROME_OPEN_FAILED": "Could not open Chrome",
     "CHROME_COMMAND": "Chrome command: {detail}",
@@ -379,7 +399,6 @@
     "CHROME_PROFILE_IN_USE": "The Chrome of profile {profile} is still open. Close its window and try again.",
     "CHROME_PROFILE_CLEAR_FAILED": "Could not delete every file of Chrome profile {profile}; the next Chrome still starts clean",
     "CHROME_PROFILE_BUSY": "The data of Chrome profile {profile} is being cleared. Try again in a moment.",
-
     "DATA_DIR_CREATE_FAILED": "Could not create {dir}",
     "DATA_DIR_NOT_PROTECTED": "Could not restrict {dir} to your user. It holds the SSO login and the Chrome cookies: keep the app in a folder of your own",
     "DATA_LEGACY_DIR_UNUSED": "The folder {legacy}, from earlier versions, is no longer used: the SSO login and the Chrome profiles now live in {dir}. Sign in again when asked and delete the old folder.",
@@ -394,15 +413,15 @@
     "UPDATE_COMPLETED": "Updated to version {version}.",
     "LOG_FILE_WRITE_FAILED": "Could not write the log file in {dir}. The panel keeps working, but the messages are not being saved",
     "LOG_DIR_OPEN_FAILED": "Could not open the log folder {dir}",
-
     "TROUBLESHOOTING_SAVED": "Troubleshooting file saved: {file}",
     "TROUBLESHOOTING_SAVE_FAILED": "Could not save the troubleshooting file",
-
     "LOCAL_PROFILE_UNNAMED": "Profile #{index} has no name",
     "LOCAL_PROFILE_DUPLICATE": "Profile '{name}' is duplicated",
     "LOCAL_TARGET_UNNAMED": "Target #{index} has no name",
     "LOCAL_TARGET_DUPLICATE": "Target '{name}' is duplicated",
     "LOCAL_PALETTE_UNNAMED": "A palette has no name",
-    "LOCAL_PALETTE_DUPLICATE": "Palette '{name}' is duplicated"
+    "LOCAL_PALETTE_DUPLICATE": "Palette '{name}' is duplicated",
+    "TRAY_FAILED": "Could not create the icon next to the clock; closing the window closes the app",
+    "NOTIFICATION_FAILED": "Could not show the Windows notification"
   }
 }

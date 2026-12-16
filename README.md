@@ -35,10 +35,10 @@ After that, the app updates itself (see [Updates](#updates)). To move it to anot
 
 ## Usage
 
-- **Targets**: one card per target. **Connect** opens the tunnel, signing in to SSO first if the session expired, and the card shows how long it has been connected. If a tunnel drops (idle timeout, network change, sleep), the app reconnects it, up to 10 attempts, without resetting the connected time. Closing the app closes every tunnel.
+- **Targets**: one card per target. **Connect** opens the tunnel, signing in to SSO first if the session expired, and the card shows how long it has been connected. If a tunnel drops (idle timeout, network change, sleep), the app reconnects it, up to 10 attempts, without resetting the connected time. When you close the window, the app can stay in the tray with the tunnels connected (see [Tray](#tray)).
 - **AWS profiles**: account, role and SSO session of each profile. **SSO login** renews a session without opening a tunnel.
 - **Environment**: edits the active environment (see [Environments](#environments)).
-- **Preferences**: language and color palettes.
+- **Preferences**: language, idle tunnels, tray, notifications and color palettes.
 - **About**: version and build, **Check now** for updates, and the **Troubleshooting file**.
 - **Active environment**, above the Log: switches environment or creates a new one.
 - **Log**: login, tunnel and update messages, also saved to one file per day in `ssm-helper-data\logs`.
@@ -47,7 +47,15 @@ The **eye** next to the title turns on **privacy mode**, for sharing your screen
 
 **SSO login**: the app opens the IAM Identity Center page in your browser and shows a code at the top of the window. Check that the page shows the same code and authorize it. Profiles with the same `ssoUrl` share the login.
 
-**Several tunnels at once**: each target uses its own `localPort`, and only one tunnel can use each port. To open several, use different ports, such as `8443` for QA and `9443` for production. The copy button next to the port copies `localhost:<port>`, for curl, Postman or a database client.
+**Several tunnels at once**: each target uses its own `localPort`, and only one tunnel can use each port. To open several, use different ports, such as `8443` for QA and `9443` for production. The edit screen warns when two targets use the same port.
+
+### Tray
+
+When you close the window, the app asks whether to stay in the tray, in the icon next to the clock with the tunnels connected, or to quit. It can remember the choice, which you can change later in **Preferences → General**. Click the icon to open the window, or right-click it to connect and disconnect the targets of the active environment. **Quit** closes the app and every tunnel. Windows notifies you when a tunnel drops and cannot reconnect, which can be turned off on the same screen.
+
+### Idle tunnels
+
+SSM ends an unused tunnel after a time set in the AWS account (20 minutes by default), and the app reconnects it. To avoid the drop, turn on **Keep idle tunnels open** in **Preferences**: the app sends an empty signal to the instance, which never reaches the remote host. This limit can be a security rule of your company, so the option is off by default. It needs an SSM Agent newer than 3.0.196 on the instance and does not change the maximum session duration.
 
 ## Environments
 
@@ -121,7 +129,7 @@ The check only uses a proxy set in the `HTTPS_PROXY` variable, not the Windows p
 ssm-helper\
   ssm-helper.exe
   env.json, env.<name>.json   environments
-  ssm-helper.json             preferences (environment, language, eye, palettes, update check)
+  ssm-helper.json             preferences (environment, language, eye, palettes, tray, updates)
   ssm-helper-data\
     sso-cache\                SSO login token
     chrome-<profile>\         Chrome profiles of the targets
@@ -129,7 +137,7 @@ ssm-helper\
     logs\                     one log file per day
 ```
 
-Nothing is written to `%APPDATA%` or `%LOCALAPPDATA%`. The app does not read or change `~/.aws` or the `AWS_*` variables, and role credentials only live in memory. `ssm-helper-data` holds the SSO token and cookies, so the app restricts it to your Windows user; treat the whole folder as personal data. To start from scratch, delete `ssm-helper-data`; to only force a new SSO login, delete `ssm-helper-data\sso-cache`.
+Nothing is written to `%APPDATA%` or `%LOCALAPPDATA%`. The first notification registers the app in Windows (keys under `HKCU\Software\Classes`) and saves its icon in the temporary folder. The app does not read or change `~/.aws` or the `AWS_*` variables, and role credentials only live in memory. `ssm-helper-data` holds the SSO token and cookies, so the app restricts it to your Windows user; treat the whole folder as personal data. To start from scratch, delete `ssm-helper-data`; to only force a new SSO login, delete `ssm-helper-data\sso-cache`.
 
 Older versions used `config.json`/`config.yaml` and `%LOCALAPPDATA%\ssm-helper`: the app converts those environments on first run and the Log says what changed. The SSO login and Chrome profiles are not brought over, so sign in again.
 

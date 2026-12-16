@@ -1,6 +1,7 @@
 import {ChangeEvent, useEffect, useMemo, useState} from 'react'
 import {api, Env, EnvState, emptyEnv, emptyProfile, emptyTarget, localMessage, Message, Profile, Target, toMessage} from '../api'
 import {Icon} from '../components/Icon'
+import Select from '../components/Select'
 import {Field, ListField, MasterDetail} from '../components/Form'
 import {Secret, usePrivacy, useSecretInput, useSecretText} from '../privacy'
 import {useI18n} from '../i18n'
@@ -8,6 +9,14 @@ import {useI18n} from '../i18n'
 type Tab = 'general' | 'profiles' | 'targets'
 
 const NAME_PATTERN = /^[A-Za-z0-9._-]+$/
+
+// Names of the other targets with the local port of target index. It is only a
+// warning: targets that are never open at the same time can share a port.
+function samePortTargets(targets: Target[], index: number): string[] {
+    const port = targets[index]?.localPort.trim()
+    if (!port) return []
+    return targets.filter((o, i) => i !== index && o.localPort.trim() === port).map(o => o.name).filter(Boolean)
+}
 
 // Checks done before calling the backend, which validates everything again.
 function localProblems(c: Env): Message[] {
@@ -59,11 +68,15 @@ export default function EnvView({state, hasActiveTunnels, onSaved, onReload}: {
         setDraft(c => (c ? fn(c) : c))
     }
 
+    // Save is always on screen, but what went wrong shows at the top of the page
+    const showProblems = () => document.querySelector('.content')?.scrollTo({top: 0, behavior: 'smooth'})
+
     const save = async () => {
         if (!draft) return
         const local = localProblems(draft)
         if (local.length > 0) {
             setProblems(local)
+            showProblems()
             return
         }
         setSaving(true)
@@ -72,6 +85,7 @@ export default function EnvView({state, hasActiveTunnels, onSaved, onReload}: {
             const result = await api.saveEnv(draft)
             if (result.problems.length > 0) {
                 setProblems(result.problems)
+                showProblems()
             } else {
                 setProblems([])
                 setSavedNotice(true)
@@ -79,6 +93,7 @@ export default function EnvView({state, hasActiveTunnels, onSaved, onReload}: {
             }
         } catch (err) {
             setSaveError(toMessage(err))
+            showProblems()
         } finally {
             setSaving(false)
         }
@@ -230,6 +245,7 @@ export default function EnvView({state, hasActiveTunnels, onSaved, onReload}: {
                                     key={index}
                                     target={draft.targets[index]}
                                     profiles={draft.profiles}
+                                    samePort={samePortTargets(draft.targets, index)}
                                     onChange={next => update(c => ({
                                         ...c,
                                         targets: c.targets.map((t, i) => (i === index ? next : t)),
@@ -281,15 +297,17 @@ function ProfileForm({profile, onChange}: {profile: Profile, onChange: (p: Profi
     )
 }
 
-function TargetForm({target, profiles, onChange}: {
+function TargetForm({target, profiles, samePort, onChange}: {
     target: Target
     profiles: Profile[]
+    // Other targets with the same local port
+    samePort: string[]
     onChange: (t: Target) => void
 }) {
     const {t} = useI18n()
     const {nameError, required} = useFieldChecks()
     const secret = useSecretInput()
-    const set = (field: keyof Target) => (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
+    const set = (field: keyof Target) => (e: ChangeEvent<HTMLInputElement>) =>
         onChange({...target, [field]: e.target.value})
     const profileRegion = profiles.find(p => p.name === target.profile)?.ssoRegion
 
@@ -300,10 +318,9 @@ function TargetForm({target, profiles, onChange}: {
                 <input value={target.name} onChange={set('name')} placeholder="qa-web"/>
             </Field>
             <Field label={t('env.target.profile')} error={required(target.profile)}>
-                <select value={target.profile} onChange={set('profile')}>
-                    <option value="">{t('env.target.selectProfile')}</option>
-                    {profiles.filter(p => p.name).map(p => <option key={p.name} value={p.name}>{p.name}</option>)}
-                </select>
+                <Select label={t('env.target.profile')} value={target.profile} placeholder={t('env.target.selectProfile')}
+                        options={profiles.filter(p => p.name).map(p => ({value: p.name, label: p.name}))}
+                        onChange={profile => onChange({...target, profile})}/>
             </Field>
             <Field label={t('env.target.ssmTarget')} error={required(target.ssmTarget)} hint={t('env.target.ssmTargetHint')}>
                 <input value={target.ssmTarget} {...secret(target.ssmTarget)} onChange={set('ssmTarget')} placeholder="i-0123456789abcdef0"/>
@@ -321,7 +338,8 @@ function TargetForm({target, profiles, onChange}: {
             <Field label={t('env.target.remotePort')} error={required(target.remotePort)}>
                 <input value={target.remotePort} onChange={set('remotePort')} inputMode="numeric" placeholder="443"/>
             </Field>
-            <Field label={t('env.target.localPort')} error={required(target.localPort)} hint={t('env.target.localPortHint')}>
+            <Field label={t('env.target.localPort')} error={required(target.localPort)} hint={t('env.target.localPortHint')}
+                   warning={samePort.length > 0 ? t('env.target.localPortShared', {targets: samePort.join(', ')}) : ''}>
                 <input value={target.localPort} onChange={set('localPort')} inputMode="numeric" placeholder="8443"/>
             </Field>
 
