@@ -40,6 +40,7 @@ const (
 // Events emitted to the frontend
 const (
 	eventTunnelState = "tunnel:state"
+	eventCloseAsk    = "close:ask"
 	eventLog         = "log"
 	eventSSOCode     = "sso:code"
 	eventChromeOpen  = "chrome:open"
@@ -146,6 +147,7 @@ type App struct {
 
 	tray       tray
 	quitting   bool // closing the app, not just its window
+	closeAsked bool // asked what closing does and the screen did not answer yet
 	notifyOnce sync.Once
 	notifyErr  error
 }
@@ -399,7 +401,7 @@ type Preferences struct {
 	OpenChromeOnConnect bool   `json:"openChromeOnConnect"`
 	CheckUpdates        bool   `json:"checkUpdates"`
 	KeepTunnelsActive   bool   `json:"keepTunnelsActive"`
-	CloseToTray         bool   `json:"closeToTray"`
+	CloseAction         string `json:"closeAction"`
 	Notifications       bool   `json:"notifications"`
 }
 
@@ -413,7 +415,7 @@ func (a *App) GetPreferences() Preferences {
 		OpenChromeOnConnect: a.settings.OpenChromeOnConnect,
 		CheckUpdates:        a.settings.CheckUpdates,
 		KeepTunnelsActive:   a.settings.KeepTunnelsActive,
-		CloseToTray:         a.settings.CloseToTray,
+		CloseAction:         a.settings.CloseAction,
 		Notifications:       a.settings.Notifications,
 	}
 }
@@ -452,10 +454,13 @@ func (a *App) SetKeepTunnelsActive(keep bool) {
 	a.saveSettings()
 }
 
-// SetCloseToTray chooses whether closing the window keeps the app in the tray.
-func (a *App) SetCloseToTray(enabled bool) {
+// SetCloseAction chooses what closing the window does (settings.CloseActions).
+func (a *App) SetCloseAction(action string) {
+	if !slices.Contains(settings.CloseActions, action) {
+		return
+	}
 	a.mu.Lock()
-	a.settings.CloseToTray = enabled
+	a.settings.CloseAction = action
 	a.mu.Unlock()
 	a.saveSettings()
 }

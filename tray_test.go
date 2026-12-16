@@ -41,7 +41,7 @@ func TestTrayTargets(t *testing.T) {
 func TestDictionary(t *testing.T) {
 	for _, lang := range settings.Languages {
 		d := loadDictionary(lang)
-		for _, key := range []string{"open", "quit", "connecting", "stillRunning"} {
+		for _, key := range []string{"open", "quit", "connecting"} {
 			if d.UI.Tray[key] == "" {
 				t.Errorf("%s: no text for tray.%s", lang, key)
 			}
@@ -53,5 +53,26 @@ func TestDictionary(t *testing.T) {
 	}
 	if loadDictionary("").tray("quit") != "Quit" || loadDictionary("xx").tray("quit") != "Quit" {
 		t.Error("unknown languages should fall back to English")
+	}
+}
+
+func TestCloseDecision(t *testing.T) {
+	for _, tt := range []struct {
+		name                            string
+		action                          string
+		quitting, trayReady, unanswered bool
+		want                            string
+	}{
+		{"asks", settings.CloseAsk, false, true, false, settings.CloseAsk},
+		{"stays in the tray", settings.CloseTray, false, true, false, settings.CloseTray},
+		{"quits", settings.CloseQuit, false, true, false, settings.CloseQuit},
+		{"quit from the tray menu or an update", settings.CloseTray, true, true, false, settings.CloseQuit},
+		{"no tray icon", settings.CloseTray, false, false, false, settings.CloseQuit},
+		{"no tray icon to ask about", settings.CloseAsk, false, false, false, settings.CloseQuit},
+		{"screen not answering", settings.CloseAsk, false, true, true, settings.CloseQuit},
+	} {
+		if got := closeDecision(tt.action, tt.quitting, tt.trayReady, tt.unanswered); got != tt.want {
+			t.Errorf("%s: %q, want %q", tt.name, got, tt.want)
+		}
 	}
 }

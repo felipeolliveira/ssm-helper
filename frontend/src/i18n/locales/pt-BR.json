@@ -179,10 +179,13 @@
       "saved": "Aparência salva.",
       "keepTunnelsActive": "Manter túneis abertos quando parados",
       "keepTunnelsActiveHint": "Evita que o SSM encerre um túnel sem uso, por padrão depois de 20 minutos. Confira antes se esse limite não é uma regra de segurança da sua empresa. Vale a partir da próxima conexão.",
-      "closeToTray": "Continuar na bandeja ao fechar a janela",
-      "closeToTrayHint": "Os túneis seguem conectados. Para encerrar o app, clique com o botão direito no ícone ao lado do relógio e escolha Sair.",
       "notifications": "Notificar quando um túnel cair de vez",
-      "notificationsHint": "Aviso do Windows quando o app desiste de reconectar ou o login SSO expira."
+      "notificationsHint": "Aviso do Windows quando o app desiste de reconectar ou o login SSO expira.",
+      "closeAction": "Ao fechar a janela",
+      "closeAsk": "Perguntar sempre",
+      "closeTray": "Continuar na bandeja",
+      "closeQuit": "Encerrar o app",
+      "closeActionHint": "Na bandeja, o app fica no ícone ao lado do relógio e os túneis seguem conectados. Encerrar fecha todos os túneis."
     },
     "about": {
       "loading": "Carregando...",
@@ -299,8 +302,18 @@
     "tray": {
       "open": "Abrir o SSM Helper",
       "quit": "Sair",
-      "connecting": "conectando",
-      "stillRunning": "O app continua aberto ao lado do relógio e os túneis seguem conectados. Para encerrar, clique com o botão direito no ícone e escolha Sair."
+      "connecting": "conectando"
+    },
+    "close": {
+      "title": "Fechar o SSM Helper?",
+      "tray": "Na bandeja, o app continua no ícone ao lado do relógio e os túneis seguem funcionando.",
+      "quitNone": "Encerrar fecha o app por completo. Nenhum túnel está conectado.",
+      "quitOne": "Encerrar fecha o app por completo e desconecta 1 túnel.",
+      "quitMany": "Encerrar fecha o app por completo e desconecta {count} túneis.",
+      "remember": "Lembrar minha escolha e não perguntar mais",
+      "rememberHint": "Para voltar a perguntar, use Preferências → Geral → Ao fechar a janela.",
+      "quitAction": "Encerrar o app",
+      "trayAction": "Continuar na bandeja"
     }
   },
   "messages": {

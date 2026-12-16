@@ -179,10 +179,13 @@
       "saved": "Appearance saved.",
       "keepTunnelsActive": "Keep idle tunnels open",
       "keepTunnelsActiveHint": "Keeps SSM from ending an unused tunnel, after 20 minutes by default. Check first that this limit is not a security rule of your company. Applies from the next connection.",
-      "closeToTray": "Stay in the tray when the window closes",
-      "closeToTrayHint": "Tunnels stay connected. To close the app, right-click the icon next to the clock and choose Quit.",
       "notifications": "Notify when a tunnel is lost",
-      "notificationsHint": "A Windows notification when the app gives up reconnecting or the SSO login expires."
+      "notificationsHint": "A Windows notification when the app gives up reconnecting or the SSO login expires.",
+      "closeAction": "When the window closes",
+      "closeAsk": "Always ask",
+      "closeTray": "Stay in the tray",
+      "closeQuit": "Quit the app",
+      "closeActionHint": "In the tray, the app stays in the icon next to the clock and the tunnels stay connected. Quitting closes every tunnel."
     },
     "about": {
       "loading": "Loading...",
@@ -299,8 +302,18 @@
     "tray": {
       "open": "Open SSM Helper",
       "quit": "Quit",
-      "connecting": "connecting",
-      "stillRunning": "The app is still open next to the clock and the tunnels stay connected. To close it, right-click the icon and choose Quit."
+      "connecting": "connecting"
+    },
+    "close": {
+      "title": "Close SSM Helper?",
+      "tray": "In the tray, the app stays in the icon next to the clock and the tunnels keep working.",
+      "quitNone": "Quitting closes the app completely. No tunnel is connected.",
+      "quitOne": "Quitting closes the app completely and disconnects 1 tunnel.",
+      "quitMany": "Quitting closes the app completely and disconnects {count} tunnels.",
+      "remember": "Remember my choice and stop asking",
+      "rememberHint": "To be asked again, use Preferences → General → When the window closes.",
+      "quitAction": "Quit the app",
+      "trayAction": "Stay in the tray"
     }
   },
   "messages": {

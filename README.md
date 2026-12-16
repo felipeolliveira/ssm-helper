@@ -35,7 +35,7 @@ After that, the app updates itself (see [Updates](#updates)). To move it to anot
 
 ## Usage
 
-- **Targets**: one card per target. **Connect** opens the tunnel, signing in to SSO first if the session expired, and the card shows how long it has been connected. If a tunnel drops (idle timeout, network change, sleep), the app reconnects it, up to 10 attempts, without resetting the connected time. Closing the window keeps the app next to the clock, with the tunnels connected (see [Tray](#tray)).
+- **Targets**: one card per target. **Connect** opens the tunnel, signing in to SSO first if the session expired, and the card shows how long it has been connected. If a tunnel drops (idle timeout, network change, sleep), the app reconnects it, up to 10 attempts, without resetting the connected time. When you close the window, the app can stay in the tray with the tunnels connected (see [Tray](#tray)).
 - **AWS profiles**: account, role and SSO session of each profile. **SSO login** renews a session without opening a tunnel.
 - **Environment**: edits the active environment (see [Environments](#environments)).
 - **Preferences**: language, idle tunnels, tray, notifications and color palettes.
@@ -51,7 +51,7 @@ The **eye** next to the title turns on **privacy mode**, for sharing your screen
 
 ### Tray
 
-With the window closed, the app stays in the icon next to the clock. Click it to open the window, or right-click it to connect and disconnect the targets of the active environment. **Quit** closes the app and every tunnel. Windows notifies you when a tunnel drops and cannot reconnect. Both can be turned off in **Preferences**.
+When you close the window, the app asks whether to stay in the tray, in the icon next to the clock with the tunnels connected, or to quit. It can remember the choice, which you can change later in **Preferences → General**. Click the icon to open the window, or right-click it to connect and disconnect the targets of the active environment. **Quit** closes the app and every tunnel. Windows notifies you when a tunnel drops and cannot reconnect, which can be turned off on the same screen.
 
 ### Idle tunnels
 

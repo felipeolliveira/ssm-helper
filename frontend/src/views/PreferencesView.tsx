@@ -1,5 +1,5 @@
 import {useEffect, useMemo, useState} from 'react'
-import {api, Appearance, localMessage, Message, Palette, Preferences, toMessage} from '../api'
+import {api, Appearance, CloseAction, localMessage, Message, Palette, Preferences, toMessage} from '../api'
 import {Icon} from '../components/Icon'
 import LanguageMenu from '../components/LanguageMenu'
 import {useI18n} from '../i18n'
@@ -8,18 +8,17 @@ import AppearanceEditor from './AppearanceEditor'
 type Tab = 'general' | 'appearance'
 
 // Options applied and saved right away
-function GeneralTab() {
+function GeneralTab({version}: {version: number}) {
     const {t, tm} = useI18n()
     const [preferences, setPreferences] = useState<Preferences | null>(null)
     const [error, setError] = useState<Message | null>(null)
 
     useEffect(() => {
         api.getPreferences().then(setPreferences).catch(err => setError(toMessage(err)))
-    }, [])
+    }, [version])
 
     const options = [
         {key: 'keepTunnelsActive', save: api.setKeepTunnelsActive},
-        {key: 'closeToTray', save: api.setCloseToTray},
         {key: 'notifications', save: api.setNotifications},
     ] as const
 
@@ -30,6 +29,23 @@ function GeneralTab() {
                 <LanguageMenu/>
             </div>
             {error && <div className="alert error">{tm(error)}</div>}
+            {preferences && (
+                <div>
+                    <label className="row">
+                        <span className="spacer">{t('preferences.closeAction')}</span>
+                        <select value={preferences.closeAction} aria-describedby="closeAction-hint" onChange={e => {
+                            const closeAction = e.target.value as CloseAction
+                            setPreferences({...preferences, closeAction})
+                            api.setCloseAction(closeAction).catch(err => setError(toMessage(err)))
+                        }}>
+                            <option value="ask">{t('preferences.closeAsk')}</option>
+                            <option value="tray">{t('preferences.closeTray')}</option>
+                            <option value="quit">{t('preferences.closeQuit')}</option>
+                        </select>
+                    </label>
+                    <p id="closeAction-hint" className="muted small">{t('preferences.closeActionHint')}</p>
+                </div>
+            )}
             {preferences && options.map(({key, save}) => (
                 <div key={key}>
                     <label className="switch">
@@ -48,9 +64,11 @@ function GeneralTab() {
 }
 
 // Preferences are global: they are stored in ssm-helper.json, not in the environments.
-export default function PreferencesView({saved, builtins, onPreview, onSaved}: {
+export default function PreferencesView({saved, builtins, version, onPreview, onSaved}: {
     saved: Appearance
     builtins: Palette[]
+    // Changes when a preference was saved outside this screen
+    version: number
     onPreview: (appearance: Appearance | null) => void
     onSaved: (appearance: Appearance) => void
 }) {
@@ -141,7 +159,7 @@ export default function PreferencesView({saved, builtins, onPreview, onSaved}: {
                 <button className={tab === 'appearance' ? 'active' : ''} onClick={() => setTab('appearance')}>{t('preferences.appearance')}</button>
             </div>
 
-            {tab === 'general' ? <GeneralTab/> : (
+            {tab === 'general' ? <GeneralTab version={version}/> : (
                 <AppearanceEditor appearance={draft} builtins={builtins} onChange={a => {
                     setSavedNotice(false)
                     setDraft(a)

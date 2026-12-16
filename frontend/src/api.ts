@@ -86,6 +86,9 @@ export type Message = {
 }
 
 // Screen options stored in ssm-helper.json
+// What closing the window does
+export type CloseAction = 'ask' | 'tray' | 'quit'
+
 export type Preferences = {
     // 'pt-BR', 'en' or '' (not chosen yet: follow Windows)
     language: string
@@ -93,7 +96,7 @@ export type Preferences = {
     openChromeOnConnect: boolean
     checkUpdates: boolean
     keepTunnelsActive: boolean
-    closeToTray: boolean
+    closeAction: CloseAction
     notifications: boolean
 }
 
@@ -236,7 +239,7 @@ export const api = {
             openChromeOnConnect: !!p.openChromeOnConnect,
             checkUpdates: !!p.checkUpdates,
             keepTunnelsActive: !!p.keepTunnelsActive,
-            closeToTray: !!p.closeToTray,
+            closeAction: (p.closeAction || 'ask') as CloseAction,
             notifications: !!p.notifications,
         }
     },
@@ -245,7 +248,10 @@ export const api = {
     setOpenChromeOnConnect: (open: boolean) => App.SetOpenChromeOnConnect(open),
     setCheckUpdates: (check: boolean) => App.SetCheckUpdates(check),
     setKeepTunnelsActive: (keep: boolean) => App.SetKeepTunnelsActive(keep),
-    setCloseToTray: (enabled: boolean) => App.SetCloseToTray(enabled),
+    setCloseAction: (action: CloseAction) => App.SetCloseAction(action),
+    // The close question is on screen
+    closeAskShown: () => App.CloseAskShown(),
+    closeWindow: (action: 'tray' | 'quit', remember: boolean) => App.CloseWindow(action, remember),
     setNotifications: (enabled: boolean) => App.SetNotifications(enabled),
     getUpdateInfo: async (): Promise<UpdateInfo> => ({...(await App.GetUpdateInfo())}),
     checkUpdate: async (): Promise<UpdateInfo> => ({...(await App.CheckUpdate())}),
@@ -277,6 +283,8 @@ export function envLabel(name: string) {
 
 export const events = {
     onTunnelState: (cb: (s: TunnelState) => void) => EventsOn('tunnel:state', cb),
+    // The user closed the window and has to choose what it does
+    onCloseAsk: (cb: () => void) => EventsOn('close:ask', cb),
     onLog: (cb: (e: LogEntry) => void) => EventsOn('log', cb),
     onSSOCode: (cb: (c: SSOCode) => void) => EventsOn('sso:code', cb),
     onUpdateAvailable: (cb: (info: UpdateInfo) => void) => EventsOn('update:available', cb),

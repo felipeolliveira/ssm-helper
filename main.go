@@ -39,8 +39,8 @@ func main() {
 
 	err = wails.Run(&options.App{
 		Title:     "SSM Helper",
-		Width:     1120,
-		Height:    780,
+		Width:     1280,
+		Height:    720,
 		MinWidth:  820,
 		MinHeight: 560,
 		AssetServer: &assetserver.Options{

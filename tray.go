@@ -8,6 +8,7 @@ import (
 
 	"github.com/felipeolliveira/ssm-helper/internal/env"
 	"github.com/felipeolliveira/ssm-helper/internal/msg"
+	"github.com/felipeolliveira/ssm-helper/internal/settings"
 )
 
 // trayTarget is a target in the tray menu. Clicking it connects or disconnects.
@@ -102,28 +103,59 @@ func (a *App) showWindow() {
 	}
 }
 
-// beforeClose hides the window instead of closing the app, when the tray is
-// there to bring it back. Wails also calls it for a quit of the app itself.
+// closeDecision is what to do when the window is about to close. Without the
+// tray icon the window could not come back, so the app closes. It also closes
+// when a question is still unanswered by the screen, which then is not working:
+// otherwise there would be no way to close the app.
+func closeDecision(action string, quitting, trayReady, unanswered bool) string {
+	if quitting || !trayReady || (action == settings.CloseAsk && unanswered) {
+		return settings.CloseQuit
+	}
+	return action
+}
+
+// beforeClose decides what closing the window does. Wails also calls it when
+// the app itself quits.
 func (a *App) beforeClose(ctx context.Context) (prevent bool) {
 	a.mu.Lock()
-	hide := a.settings.CloseToTray && !a.quitting && a.tray.ready()
-	first := hide && !a.settings.TrayNoticeShown
-	if first {
-		a.settings.TrayNoticeShown = true
-	}
+	decision := closeDecision(a.settings.CloseAction, a.quitting, a.tray.ready(), a.closeAsked)
+	a.closeAsked = decision == settings.CloseAsk
 	a.mu.Unlock()
-	if !hide {
-		return false
-	}
-	wruntime.WindowHide(ctx)
-	if first {
+	switch decision {
+	case settings.CloseTray:
+		wruntime.WindowHide(ctx)
+		return true
+	case settings.CloseAsk:
 		go func() {
-			a.saveSettings()
-			d := a.dictionary()
-			a.sendNotification("SSM Helper", d.tray("stillRunning"))
+			a.showWindow() // it can be closed from the taskbar while minimized
+			wruntime.EventsEmit(ctx, eventCloseAsk)
 		}()
+		return true
 	}
-	return true
+	return false
+}
+
+// CloseAskShown tells that the screen is showing the question of eventCloseAsk.
+func (a *App) CloseAskShown() {
+	a.mu.Lock()
+	a.closeAsked = false
+	a.mu.Unlock()
+}
+
+// CloseWindow does what the user answered: settings.CloseTray or
+// settings.CloseQuit. With remember, it is not asked again.
+func (a *App) CloseWindow(action string, remember bool) {
+	if action != settings.CloseTray && action != settings.CloseQuit {
+		return
+	}
+	if remember {
+		a.SetCloseAction(action)
+	}
+	if action == settings.CloseQuit {
+		a.quit()
+		return
+	}
+	wruntime.WindowHide(a.ctx)
 }
 
 // quit closes the app even when closing the window only hides it.

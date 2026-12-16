@@ -35,7 +35,7 @@ Depois disso, o app se atualiza sozinho (veja [Atualizações](#atualizações))
 
 ## Uso
 
-- **Targets**: um card por target. **Conectar** abre o túnel, fazendo o login SSO antes se a sessão tiver expirado, e o card mostra há quanto tempo está conectado. Se o túnel cair (tempo ocioso, troca de rede, suspensão), o app reconecta, em até 10 tentativas, sem zerar o tempo de conexão. Fechar a janela mantém o app ao lado do relógio, com os túneis conectados (veja [Bandeja](#bandeja)).
+- **Targets**: um card por target. **Conectar** abre o túnel, fazendo o login SSO antes se a sessão tiver expirado, e o card mostra há quanto tempo está conectado. Se o túnel cair (tempo ocioso, troca de rede, suspensão), o app reconecta, em até 10 tentativas, sem zerar o tempo de conexão. Ao fechar a janela, o app pode continuar na bandeja com os túneis conectados (veja [Bandeja](#bandeja)).
 - **Perfis AWS**: conta, role e sessão SSO de cada perfil. **Login SSO** renova a sessão sem abrir túnel.
 - **Ambiente**: edita o ambiente ativo (veja [Ambientes](#ambientes)).
 - **Preferências**: idioma, túneis parados, bandeja, notificações e paletas de cores.
@@ -51,7 +51,7 @@ O **olho** ao lado do título liga o **modo de privacidade**, para compartilhar 
 
 ### Bandeja
 
-Com a janela fechada, o app continua no ícone ao lado do relógio. Clique nele para abrir a janela, ou com o botão direito para conectar e desconectar os targets do ambiente ativo. **Sair** encerra o app e fecha todos os túneis. O Windows avisa quando um túnel cai e não consegue reconectar. As duas coisas podem ser desligadas em **Preferências**.
+Ao fechar a janela, o app pergunta se deve continuar na bandeja, no ícone ao lado do relógio com os túneis conectados, ou encerrar. Dá para lembrar a escolha e mudá-la depois em **Preferências → Geral**. Clique no ícone para abrir a janela, ou com o botão direito para conectar e desconectar os targets do ambiente ativo. **Sair** encerra o app e fecha todos os túneis. O Windows avisa quando um túnel cai e não consegue reconectar, o que pode ser desligado na mesma tela.
 
 ### Túneis parados
 

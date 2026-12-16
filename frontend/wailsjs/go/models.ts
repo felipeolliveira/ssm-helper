@@ -316,7 +316,7 @@ export namespace main {
 	    openChromeOnConnect: boolean;
 	    checkUpdates: boolean;
 	    keepTunnelsActive: boolean;
-	    closeToTray: boolean;
+	    closeAction: string;
 	    notifications: boolean;
 	
 	    static createFrom(source: any = {}) {
@@ -330,7 +330,7 @@ export namespace main {
 	        this.openChromeOnConnect = source["openChromeOnConnect"];
 	        this.checkUpdates = source["checkUpdates"];
 	        this.keepTunnelsActive = source["keepTunnelsActive"];
-	        this.closeToTray = source["closeToTray"];
+	        this.closeAction = source["closeAction"];
 	        this.notifications = source["notifications"];
 	    }
 	}
