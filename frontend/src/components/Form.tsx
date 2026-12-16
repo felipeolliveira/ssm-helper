@@ -60,10 +60,12 @@ export function MasterDetail({items, selected, onSelect, addLabel, onAdd, onRemo
     )
 }
 
-export function Field({label, hint, error, children, wide}: {
+export function Field({label, hint, error, warning, children, wide}: {
     label: string
     hint?: ReactNode
     error?: string
+    // Shown instead of the hint; unlike an error, it does not stop the value from being used
+    warning?: string
     children: ReactNode
     wide?: boolean
 }) {
@@ -71,7 +73,9 @@ export function Field({label, hint, error, children, wide}: {
         <label className={`field ${wide ? 'wide' : ''}`}>
             <span className="field-label">{label}</span>
             {children}
-            {error ? <span className="field-error">{error}</span> : hint && <span className="field-hint">{hint}</span>}
+            {error ? <span className="field-error">{error}</span>
+                : warning ? <span className="field-warning">{warning}</span>
+                    : hint && <span className="field-hint">{hint}</span>}
         </label>
     )
 }

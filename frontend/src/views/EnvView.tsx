@@ -9,6 +9,14 @@ type Tab = 'general' | 'profiles' | 'targets'
 
 const NAME_PATTERN = /^[A-Za-z0-9._-]+$/
 
+// Names of the other targets with the local port of target index. It is only a
+// warning: targets that are never open at the same time can share a port.
+function samePortTargets(targets: Target[], index: number): string[] {
+    const port = targets[index]?.localPort.trim()
+    if (!port) return []
+    return targets.filter((o, i) => i !== index && o.localPort.trim() === port).map(o => o.name).filter(Boolean)
+}
+
 // Checks done before calling the backend, which validates everything again.
 function localProblems(c: Env): Message[] {
     const problems: Message[] = []
@@ -230,6 +238,7 @@ export default function EnvView({state, hasActiveTunnels, onSaved, onReload}: {
                                     key={index}
                                     target={draft.targets[index]}
                                     profiles={draft.profiles}
+                                    samePort={samePortTargets(draft.targets, index)}
                                     onChange={next => update(c => ({
                                         ...c,
                                         targets: c.targets.map((t, i) => (i === index ? next : t)),
@@ -281,9 +290,11 @@ function ProfileForm({profile, onChange}: {profile: Profile, onChange: (p: Profi
     )
 }
 
-function TargetForm({target, profiles, onChange}: {
+function TargetForm({target, profiles, samePort, onChange}: {
     target: Target
     profiles: Profile[]
+    // Other targets with the same local port
+    samePort: string[]
     onChange: (t: Target) => void
 }) {
     const {t} = useI18n()
@@ -321,7 +332,8 @@ function TargetForm({target, profiles, onChange}: {
             <Field label={t('env.target.remotePort')} error={required(target.remotePort)}>
                 <input value={target.remotePort} onChange={set('remotePort')} inputMode="numeric" placeholder="443"/>
             </Field>
-            <Field label={t('env.target.localPort')} error={required(target.localPort)} hint={t('env.target.localPortHint')}>
+            <Field label={t('env.target.localPort')} error={required(target.localPort)} hint={t('env.target.localPortHint')}
+                   warning={samePort.length > 0 ? t('env.target.localPortShared', {targets: samePort.join(', ')}) : ''}>
                 <input value={target.localPort} onChange={set('localPort')} inputMode="numeric" placeholder="8443"/>
             </Field>
 

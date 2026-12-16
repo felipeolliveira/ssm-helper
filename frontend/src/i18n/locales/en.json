@@ -143,6 +143,7 @@
         "remotePort": "Remote port",
         "localPort": "Local port",
         "localPortHint": "Port exposed on your machine.",
+        "localPortShared": "Also used by {targets}. Only one of them can be connected at a time.",
         "browser": "Browser (optional)",
         "dnsHosts": "Domains in Chrome (dnsHosts)",
         "dnsHostsHint": "One per line; pasting a list splits it. The Chrome opened by the app resolves these domains to the tunnel. Wildcards work, like *.qa.example.com.",

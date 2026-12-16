@@ -143,6 +143,7 @@
         "remotePort": "Porta remota",
         "localPort": "Porta local",
         "localPortHint": "Porta exposta na sua máquina.",
+        "localPortShared": "Também usada por {targets}. Só um deles pode ficar conectado por vez.",
         "browser": "Navegador (opcional)",
         "dnsHosts": "Domínios no Chrome (dnsHosts)",
         "dnsHostsHint": "Um por linha; colar uma lista já separa os valores. O Chrome aberto pelo app resolve esses domínios para o túnel. Aceita wildcard, como *.qa.example.com.",
