@@ -896,6 +896,45 @@ input:focus, select:focus {
 .radio { display: flex; align-items: center; gap: 8px; color: var(--text-secondary); cursor: pointer; }
 .radio input { width: 16px; height: 16px; margin: 0; accent-color: var(--primary); }
 
+/* Checkbox.tsx: the native input is only hidden from view, so the keyboard and screen readers still use it */
+.checkbox {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 14px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    color: var(--text-primary);
+    cursor: pointer;
+    transition: background var(--transition), border-color var(--transition), box-shadow var(--transition);
+}
+
+.checkbox input { position: absolute; width: 1px; height: 1px; padding: 0; opacity: 0; }
+
+.checkbox-mark {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    margin-top: 1px;
+    border: 1px solid var(--text-muted);
+    border-radius: 5px;
+    color: transparent;
+    transition: background var(--transition), border-color var(--transition), color var(--transition);
+}
+
+.checkbox-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.checkbox-hint { font-size: 12px; color: var(--text-muted); }
+
+.checkbox:hover { background: var(--bg-elevated); border-color: var(--text-muted); }
+.checkbox:has(input:checked) { background: var(--primary-soft); border-color: var(--primary); }
+.checkbox:has(input:checked):hover { background: color-mix(in srgb, var(--primary) 22%, transparent); }
+.checkbox input:checked + .checkbox-mark { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.checkbox:has(input:focus-visible) { box-shadow: 0 0 0 3px var(--primary-soft); border-color: var(--primary); }
+.checkbox:has(input:disabled) { opacity: .5; pointer-events: none; }
+
 /* Privacy mode: sensitive values are masked on screen */
 .brand-text { flex: 1; min-width: 0; }
 .privacy-toggle { flex-shrink: 0; color: var(--text-muted); }

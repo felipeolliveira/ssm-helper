@@ -1,4 +1,5 @@
 import {useState} from 'react'
+import Checkbox from './Checkbox'
 import {Icon} from './Icon'
 import {useI18n} from '../i18n'
 
@@ -23,11 +24,8 @@ export default function CloseDialog({activeTunnels, onChoose, onCancel}: {
                     <p>{t('close.tray')}</p>
                     <p>{activeTunnels === 0 ? t('close.quitNone')
                         : activeTunnels === 1 ? t('close.quitOne') : t('close.quitMany', {count: activeTunnels})}</p>
-                    <label className="radio">
-                        <input type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)}/>
-                        {t('close.remember')}
-                    </label>
-                    {remember && <p className="muted small">{t('close.rememberHint')}</p>}
+                    <Checkbox label={t('close.remember')} hint={t('close.rememberHint')}
+                              checked={remember} onChange={setRemember}/>
                 </div>
                 <footer className="dialog-footer">
                     <button type="button" className="btn danger" onClick={() => onChoose('quit', remember)}>
