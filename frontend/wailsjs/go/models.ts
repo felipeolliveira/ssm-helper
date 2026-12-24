@@ -338,6 +338,7 @@ export namespace main {
 	    name: string;
 	    loggedIn: boolean;
 	    expiresAt: string;
+	    needsLogin: boolean;
 	
 	    static createFrom(source: any = {}) {
 	        return new ProfileStatus(source);
@@ -348,6 +349,7 @@ export namespace main {
 	        this.name = source["name"];
 	        this.loggedIn = source["loggedIn"];
 	        this.expiresAt = source["expiresAt"];
+	        this.needsLogin = source["needsLogin"];
 	    }
 	}
 	export class SaveResult {

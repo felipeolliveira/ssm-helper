@@ -44,6 +44,7 @@ const (
 	eventLog         = "log"
 	eventSSOCode     = "sso:code"
 	eventChromeOpen  = "chrome:open"
+	eventSSOStatus   = "sso:status"
 )
 
 // EnvState is the active environment file and its problems.
@@ -104,9 +105,12 @@ type TunnelState struct {
 }
 
 type ProfileStatus struct {
-	Name      string `json:"name"`
-	LoggedIn  bool   `json:"loggedIn"`
+	Name     string `json:"name"`
+	LoggedIn bool   `json:"loggedIn"`
+	// ExpiresAt is when the session ends, or ended (RFC 3339); empty when unknown.
 	ExpiresAt string `json:"expiresAt"`
+	// NeedsLogin means the session ended, or ends soon, and does not renew by itself.
+	NeedsLogin bool `json:"needsLogin"`
 }
 
 type LogEntry struct {
@@ -239,6 +243,7 @@ func (a *App) startupHook(ctx context.Context) {
 	a.ctx = ctx
 	a.tray.start(a)
 	go a.checkUpdatesLoop()
+	go a.watchSessions()
 	// Chrome windows left open from before a restart get Close Chrome and Clear too
 	go a.chrome.Adopt(chrome.ProfileDirs(a.dataDir))
 }
@@ -533,8 +538,8 @@ func (a *App) ProfileStatuses() []ProfileStatus {
 	statuses := make([]ProfileStatus, 0, len(current.Profiles))
 	for _, p := range current.Profiles {
 		st := a.sso.Status(a.ctx, p)
-		ps := ProfileStatus{Name: p.Name, LoggedIn: st.LoggedIn}
-		if st.LoggedIn {
+		ps := ProfileStatus{Name: p.Name, LoggedIn: st.LoggedIn, NeedsLogin: st.NeedsLogin}
+		if !st.ExpiresAt.IsZero() {
 			ps.ExpiresAt = st.ExpiresAt.Format(time.RFC3339)
 		}
 		statuses = append(statuses, ps)

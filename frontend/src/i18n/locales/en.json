@@ -179,8 +179,8 @@
       "saved": "Appearance saved.",
       "keepTunnelsActive": "Keep idle tunnels open",
       "keepTunnelsActiveHint": "Keeps SSM from ending an unused tunnel, after 20 minutes by default. Check first that this limit is not a security rule of your company. Applies from the next connection.",
-      "notifications": "Notify when a tunnel is lost",
-      "notificationsHint": "A Windows notification when the app gives up reconnecting or the SSO login expires.",
+      "notifications": "Notify about tunnels and the SSO login",
+      "notificationsHint": "A Windows notification when a tunnel drops and cannot reconnect, or when the SSO login is about to end.",
       "closeAction": "When the window closes",
       "closeAsk": "Always ask",
       "closeTray": "Stay in the tray",
@@ -294,7 +294,14 @@
       "bannerTitle": "SSO login for profile {profile}",
       "bannerText": "Confirm this code in the browser",
       "copyCode": "Copy code",
-      "openLoginPage": "Open login page"
+      "openLoginPage": "Open login page",
+      "expiringTitle": "The SSO login ends in {minutes} min",
+      "expiringNowTitle": "The SSO login ends in less than 1 min",
+      "expiringText": "Profiles: {profiles}. Renew it so tunnels keep reconnecting if they drop.",
+      "expiredTitle": "The SSO login has expired",
+      "expiredText": "Profiles: {profiles}. Open tunnels keep working, but may not reconnect if they drop.",
+      "renew": "Renew login",
+      "later": "Later"
     },
     "privacy": {
       "editHint": "Show sensitive data (eye icon) to edit"
@@ -361,6 +368,7 @@
     "APPEARANCE_MIGRATED": "Appearance brought from {from} to {to}.",
     "APPEARANCE_SAVED": "Appearance saved.",
     "SSO_LOGIN_EXPIRED": "SSO session expired or missing",
+    "SSO_EXPIRING": "The SSO login ends in {minutes} min ({profiles}). Renew it so tunnels keep reconnecting",
     "SSO_REFRESH_FAILED": "Could not renew the SSO session",
     "SSO_REGISTER_FAILED": "Could not register the SSO client",
     "SSO_START_FAILED": "Could not start the SSO login",

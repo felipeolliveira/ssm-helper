@@ -68,7 +68,7 @@ export default function ProfilesView({env, statuses, onRefresh}: {
                                 <td>{profile.ssoRegion}</td>
                                 <td>
                                     {status?.loggedIn
-                                        ? <span className="status-pill connected"><span className="dot"/>{t('profiles.validUntil', {date: formatDateTime(status.expiresAt)})}</span>
+                                        ? <span className={`status-pill ${status.needsLogin ? 'expiring' : 'connected'}`}><span className="dot"/>{t('profiles.validUntil', {date: formatDateTime(status.expiresAt)})}</span>
                                         : <span className="status-pill idle"><span className="dot"/>{t('profiles.expired')}</span>}
                                 </td>
                                 <td className="right">

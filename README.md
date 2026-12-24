@@ -47,11 +47,15 @@ The **eye** next to the title turns on **privacy mode**, for sharing your screen
 
 **SSO login**: the app opens the IAM Identity Center page in your browser and shows a code at the top of the window. Check that the page shows the same code and authorize it. Profiles with the same `ssoUrl` share the login.
 
+The app renews the session by itself while AWS allows it. When it no longer can, a bar at the top and a Windows notification warn up to 15 minutes before the login ends, for the profiles of the active environment. **Renew login** signs in again without closing the tunnels.
+
+![Bar at the top of the Targets screen: the SSO login ends in 12 min, with the Renew login button](docs/screenshots/en/session.png)
+
 **Several tunnels at once**: each target uses its own `localPort`, and only one tunnel can use each port. To open several, use different ports, such as `8443` for QA and `9443` for production. The edit screen warns when two targets use the same port.
 
 ### Tray
 
-When you close the window, the app asks whether to stay in the tray, in the icon next to the clock with the tunnels connected, or to quit. It can remember the choice, which you can change later in **Preferences → General**. Click the icon to open the window, or right-click it to connect and disconnect the targets of the active environment. **Quit** closes the app and every tunnel. Windows notifies you when a tunnel drops and cannot reconnect, which can be turned off on the same screen.
+When you close the window, the app asks whether to stay in the tray, in the icon next to the clock with the tunnels connected, or to quit. It can remember the choice, which you can change later in **Preferences → General**. Click the icon to open the window, or right-click it to connect and disconnect the targets of the active environment. **Quit** closes the app and every tunnel. Windows notifies you when a tunnel drops and cannot reconnect or the SSO login is about to end, which can be turned off on the same screen.
 
 ### Idle tunnels
 

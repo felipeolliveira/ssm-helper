@@ -179,8 +179,8 @@
       "saved": "Aparência salva.",
       "keepTunnelsActive": "Manter túneis abertos quando parados",
       "keepTunnelsActiveHint": "Evita que o SSM encerre um túnel sem uso, por padrão depois de 20 minutos. Confira antes se esse limite não é uma regra de segurança da sua empresa. Vale a partir da próxima conexão.",
-      "notifications": "Notificar quando um túnel cair de vez",
-      "notificationsHint": "Aviso do Windows quando o app desiste de reconectar ou o login SSO expira.",
+      "notifications": "Notificar sobre túneis e login SSO",
+      "notificationsHint": "Aviso do Windows quando um túnel cai e não reconecta, ou quando o login SSO está perto de vencer.",
       "closeAction": "Ao fechar a janela",
       "closeAsk": "Perguntar sempre",
       "closeTray": "Continuar na bandeja",
@@ -294,7 +294,14 @@
       "bannerTitle": "Login SSO do perfil {profile}",
       "bannerText": "Confirme no navegador o código",
       "copyCode": "Copiar código",
-      "openLoginPage": "Abrir página de login"
+      "openLoginPage": "Abrir página de login",
+      "expiringTitle": "O login SSO vence em {minutes} min",
+      "expiringNowTitle": "O login SSO vence em menos de 1 min",
+      "expiringText": "Perfis: {profiles}. Renove para os túneis continuarem reconectando se caírem.",
+      "expiredTitle": "O login SSO expirou",
+      "expiredText": "Perfis: {profiles}. Os túneis abertos continuam, mas podem não reconectar se caírem.",
+      "renew": "Renovar login",
+      "later": "Depois"
     },
     "privacy": {
       "editHint": "Mostre os dados sensíveis (ícone de olho) para editar"
@@ -361,6 +368,7 @@
     "APPEARANCE_MIGRATED": "Aparência trazida de {from} para {to}.",
     "APPEARANCE_SAVED": "Aparência salva.",
     "SSO_LOGIN_EXPIRED": "Sessão SSO expirada ou inexistente",
+    "SSO_EXPIRING": "O login SSO vence em {minutes} min ({profiles}). Renove para os túneis continuarem reconectando",
     "SSO_REFRESH_FAILED": "Falha ao renovar a sessão SSO",
     "SSO_REGISTER_FAILED": "Falha ao registrar o cliente SSO",
     "SSO_START_FAILED": "Falha ao iniciar o login SSO",
