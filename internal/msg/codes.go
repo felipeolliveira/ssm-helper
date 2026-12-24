@@ -64,6 +64,7 @@ const (
 
 	// SSO
 	SSOLoginExpired          = "SSO_LOGIN_EXPIRED"           //
+	SSORefreshFailed         = "SSO_REFRESH_FAILED"          // detail
 	SSORegisterFailed        = "SSO_REGISTER_FAILED"         // detail
 	SSOStartFailed           = "SSO_START_FAILED"            // detail
 	SSOCodeExpired           = "SSO_CODE_EXPIRED"            //
