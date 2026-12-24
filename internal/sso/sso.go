@@ -36,6 +36,8 @@ const (
 	refreshGrant    = "refresh_token"
 	// Tokens and credentials closer than this to expiring are treated as expired.
 	expiryMargin = 5 * time.Minute
+	// WarnBefore is how early Status tells that the user has to sign in again.
+	WarnBefore = 15 * time.Minute
 )
 
 // DeviceCode is shown to the user while the browser login is pending.
@@ -47,8 +49,12 @@ type DeviceCode struct {
 
 // Status describes the SSO session of a profile.
 type Status struct {
-	LoggedIn  bool      `json:"loggedIn"`
-	ExpiresAt time.Time `json:"expiresAt"`
+	LoggedIn bool
+	// ExpiresAt is when the token ends, or ended; zero without a token.
+	ExpiresAt time.Time
+	// NeedsLogin means the token ended, or ends within WarnBefore, and only
+	// the user can renew it. It stays false when AWS could not be reached.
+	NeedsLogin bool
 }
 
 type cachedToken struct {
@@ -96,13 +102,19 @@ func NewManager(cacheDir string, openURL func(string)) *Manager {
 	}
 }
 
-// Status reports whether the profile has a usable SSO token.
+// Status reports whether the profile has a usable SSO token. It renews a token
+// that is about to end, so NeedsLogin is only for the ones that cannot be renewed.
 func (m *Manager) Status(ctx context.Context, p env.Profile) Status {
-	token, err := m.token(ctx, p)
+	token, err := m.freshToken(ctx, p, WarnBefore)
+	st := Status{NeedsLogin: errors.Is(err, ErrLoginRequired)}
 	if err != nil {
-		return Status{}
+		if token, _ = m.readCache(p.SSOURL); token == nil {
+			return st
+		}
 	}
-	return Status{LoggedIn: true, ExpiresAt: token.ExpiresAt}
+	st.LoggedIn = time.Now().Add(expiryMargin).Before(token.ExpiresAt)
+	st.ExpiresAt = token.ExpiresAt
+	return st
 }
 
 // Login runs the device authorization flow, calling onCode with the code to confirm.
@@ -285,10 +297,15 @@ func (m *Manager) config(region string) aws.Config {
 	return aws.Config{Region: region, HTTPClient: m.httpClient}
 }
 
-// token returns a valid cached token, refreshing it when possible. Only one
-// refresh runs per start URL: a refresh token may work only once, so whoever
-// waited reads the token the other one saved.
+// token returns a valid cached token, refreshing it when possible.
 func (m *Manager) token(ctx context.Context, p env.Profile) (*cachedToken, error) {
+	return m.freshToken(ctx, p, expiryMargin)
+}
+
+// freshToken returns a token valid for longer than margin, refreshing the
+// cached one when needed. Only one refresh runs per start URL: a refresh token
+// may work only once, so whoever waited reads the token the other one saved.
+func (m *Manager) freshToken(ctx context.Context, p env.Profile, margin time.Duration) (*cachedToken, error) {
 	unlock, err := m.lockToken(ctx, p.SSOURL)
 	if err != nil {
 		return nil, err
@@ -299,7 +316,7 @@ func (m *Manager) token(ctx context.Context, p env.Profile) (*cachedToken, error
 	if err != nil || cached == nil {
 		return nil, ErrLoginRequired
 	}
-	if time.Now().Add(expiryMargin).Before(cached.ExpiresAt) {
+	if time.Now().Add(margin).Before(cached.ExpiresAt) {
 		return cached, nil
 	}
 	if cached.RefreshToken == "" || !time.Now().Before(cached.ClientSecretExpiresAt) {
@@ -317,6 +334,9 @@ func (m *Manager) token(ctx context.Context, p env.Profile) (*cachedToken, error
 		RefreshToken: aws.String(cached.RefreshToken),
 	})
 	if refreshRejected(err) {
+		// Forgotten, so it is not sent again on every check
+		cached.RefreshToken = ""
+		_ = m.writeCache(cached)
 		return nil, ErrLoginRequired
 	}
 	if err != nil {

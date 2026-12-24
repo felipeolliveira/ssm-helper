@@ -156,7 +156,10 @@ export type TunnelState = {
 export type ProfileStatus = {
     name: string
     loggedIn: boolean
+    // When the session ends, or ended; '' when unknown
     expiresAt: string
+    // The session ended, or ends soon, and does not renew by itself
+    needsLogin: boolean
 }
 
 export type LogEntry = {
@@ -287,6 +290,8 @@ export const events = {
     onCloseAsk: (cb: () => void) => EventsOn('close:ask', cb),
     onLog: (cb: (e: LogEntry) => void) => EventsOn('log', cb),
     onSSOCode: (cb: (c: SSOCode) => void) => EventsOn('sso:code', cb),
+    // The SSO sessions were checked again
+    onSSOStatus: (cb: () => void) => EventsOn('sso:status', cb),
     onUpdateAvailable: (cb: (info: UpdateInfo) => void) => EventsOn('update:available', cb),
     onUpdateProgress: (cb: (p: UpdateProgress) => void) => EventsOn('update:progress', cb),
     // Chrome profiles with a window the app opened

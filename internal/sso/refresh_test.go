@@ -155,3 +155,49 @@ func TestTokenStopsWaitingWhenCancelled(t *testing.T) {
 		t.Fatalf("err = %v", err)
 	}
 }
+
+func TestStatusNeedsLogin(t *testing.T) {
+	refused := func(r *http.Request) (*http.Response, error) {
+		return respond(r, 400, "InvalidGrantException", `{}`), nil
+	}
+	renewed := func(r *http.Request) (*http.Response, error) {
+		return respond(r, 200, "", `{"accessToken":"new","expiresIn":3600}`), nil
+	}
+	offline := func(*http.Request) (*http.Response, error) { return nil, errors.New("no such host") }
+	for _, tt := range []struct {
+		name                 string
+		expiresIn            time.Duration
+		client               fakeAWS
+		loggedIn, needsLogin bool
+	}{
+		{"far from the end", time.Hour, refused, true, false},
+		{"ends soon", 10 * time.Minute, refused, true, true},
+		{"ends soon and renews", 10 * time.Minute, renewed, true, false},
+		{"ends soon and offline", 10 * time.Minute, offline, true, false},
+		{"ended", -time.Hour, refused, false, true},
+		{"ended and offline", -time.Hour, offline, false, false},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			var requests atomic.Int32
+			m := newTestManager(t, tt.expiresIn, func(r *http.Request) (*http.Response, error) {
+				requests.Add(1)
+				return tt.client(r)
+			})
+			st := m.Status(context.Background(), testProfile)
+			if st.LoggedIn != tt.loggedIn || st.NeedsLogin != tt.needsLogin || st.ExpiresAt.IsZero() {
+				t.Errorf("status = %+v", st)
+			}
+			if !tt.needsLogin {
+				return
+			}
+			// A refused refresh token is not sent again
+			if again := m.Status(context.Background(), testProfile); !again.NeedsLogin || requests.Load() != 1 {
+				t.Errorf("second status = %+v after %d requests", again, requests.Load())
+			}
+		})
+	}
+	if st := NewManager(t.TempDir(), nil).Status(context.Background(), testProfile); st.LoggedIn || !st.NeedsLogin || !st.ExpiresAt.IsZero() {
+		t.Errorf("status without a token = %+v", st)
+	}
+}

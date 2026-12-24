@@ -23,6 +23,7 @@ import PreferencesView from './views/PreferencesView'
 import AboutView from './views/AboutView'
 import LogPanel from './components/LogPanel'
 import SSOBanner from './components/SSOBanner'
+import SessionBanner from './components/SessionBanner'
 import UpdateBanner from './components/UpdateBanner'
 import EnvSwitcher from './components/EnvSwitcher'
 import NewEnvDialog from './components/NewEnvDialog'
@@ -153,8 +154,10 @@ export default function App() {
             })
             if (!code.code?.userCode) refreshProfiles()
         })
+        const offStatus = events.onSSOStatus(refreshProfiles)
         return () => {
             offState()
+            offStatus()
             offClose()
             offLog()
             offCode()
@@ -173,6 +176,10 @@ export default function App() {
         () => Object.values(tunnels).filter(t => t.env === activeName && t.status === 'connected').length,
         [tunnels, activeName],
     )
+
+    const profilesInUse = (currentEnv?.targets ?? [])
+        .filter(target => ['connected', 'connecting'].includes(tunnels[tunnelKey(activeName, target.name)]?.status))
+        .map(target => target.profile)
 
     const nav: {id: View, label: string, icon: IconName, disabled?: boolean}[] = [
         {id: 'targets', label: t('nav.targets'), icon: 'plug', disabled: !envUsable},
@@ -235,6 +242,16 @@ export default function App() {
                     />
                 )}
                 <SSOBanner codes={Object.values(ssoCodes)} onCancel={profile => api.cancelLogin(profile)}/>
+                {envUsable && (
+                    <SessionBanner
+                        key={activeName}
+                        profiles={currentEnv!.profiles}
+                        statuses={profiles}
+                        inUse={profilesInUse}
+                        signingIn={Object.keys(ssoCodes)}
+                        onRenewed={refreshProfiles}
+                    />
+                )}
                 {loadError && <div className="alert error">{tm(loadError)}</div>}
                 <div className="content">
                     {view === 'about' ? (

@@ -47,11 +47,15 @@ O **olho** ao lado do título liga o **modo de privacidade**, para compartilhar 
 
 **Login SSO**: o app abre a página do IAM Identity Center no navegador e mostra um código no topo da janela. Confira se a página mostra o mesmo código e autorize. Perfis com o mesmo `ssoUrl` compartilham o login.
 
+O app renova a sessão sozinho enquanto a AWS permite. Quando não consegue mais, uma faixa no topo e uma notificação do Windows avisam até 15 minutos antes de o login vencer, para os perfis do ambiente ativo. **Renovar login** faz o login de novo sem fechar os túneis.
+
+![Faixa no topo da tela Targets: o login SSO vence em 12 min, com o botão Renovar login](docs/screenshots/pt-BR/session.png)
+
 **Vários túneis ao mesmo tempo**: cada target usa a sua `localPort`, e só um túnel pode usar cada porta. Para abrir vários, use portas diferentes, como `8443` para QA e `9443` para produção. A tela de edição avisa quando dois targets usam a mesma porta.
 
 ### Bandeja
 
-Ao fechar a janela, o app pergunta se deve continuar na bandeja, no ícone ao lado do relógio com os túneis conectados, ou encerrar. Dá para lembrar a escolha e mudá-la depois em **Preferências → Geral**. Clique no ícone para abrir a janela, ou com o botão direito para conectar e desconectar os targets do ambiente ativo. **Sair** encerra o app e fecha todos os túneis. O Windows avisa quando um túnel cai e não consegue reconectar, o que pode ser desligado na mesma tela.
+Ao fechar a janela, o app pergunta se deve continuar na bandeja, no ícone ao lado do relógio com os túneis conectados, ou encerrar. Dá para lembrar a escolha e mudá-la depois em **Preferências → Geral**. Clique no ícone para abrir a janela, ou com o botão direito para conectar e desconectar os targets do ambiente ativo. **Sair** encerra o app e fecha todos os túneis. O Windows avisa quando um túnel cai e não consegue reconectar ou quando o login SSO está perto de vencer, o que pode ser desligado na mesma tela.
 
 ### Túneis parados
 
