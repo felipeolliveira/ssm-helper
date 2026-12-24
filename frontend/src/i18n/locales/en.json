@@ -361,6 +361,7 @@
     "APPEARANCE_MIGRATED": "Appearance brought from {from} to {to}.",
     "APPEARANCE_SAVED": "Appearance saved.",
     "SSO_LOGIN_EXPIRED": "SSO session expired or missing",
+    "SSO_REFRESH_FAILED": "Could not renew the SSO session",
     "SSO_REGISTER_FAILED": "Could not register the SSO client",
     "SSO_START_FAILED": "Could not start the SSO login",
     "SSO_CODE_EXPIRED": "The login code expired before it was confirmed in the browser",

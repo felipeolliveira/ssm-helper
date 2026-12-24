@@ -19,6 +19,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/ssooidc"
 	ssooidctypes "github.com/aws/aws-sdk-go-v2/service/ssooidc/types"
 	"github.com/aws/aws-sdk-go-v2/service/sts"
+	"github.com/aws/smithy-go"
 
 	"github.com/felipeolliveira/ssm-helper/internal/env"
 	"github.com/felipeolliveira/ssm-helper/internal/msg"
@@ -63,12 +64,25 @@ type cachedToken struct {
 
 // Manager keeps one token per start URL, so profiles sharing AWS_SSO_URL share the login.
 type Manager struct {
-	cacheDir string
-	openURL  func(string)
+	cacheDir   string
+	openURL    func(string)
+	httpClient aws.HTTPClient // nil uses the SDK's; replaced in tests
 
 	mu          sync.Mutex
-	credentials map[string]aws.Credentials // by profile name
-	logins      map[string]*sync.Mutex     // by start URL
+	credentials map[credentialsKey]aws.Credentials
+	logins      map[string]*sync.Mutex   // by start URL
+	refreshes   map[string]chan struct{} // by start URL; see lockToken
+}
+
+// credentialsKey identifies role credentials by what they give access to.
+// Profile names are not enough: they repeat across environments, and editing
+// a profile keeps its name.
+type credentialsKey struct {
+	ssoURL, ssoRegion, accountID, roleName string
+}
+
+func keyOf(p env.Profile) credentialsKey {
+	return credentialsKey{p.SSOURL, p.SSORegion, p.AccountID, p.RoleName}
 }
 
 // NewManager stores tokens in cacheDir; openURL opens the login page in the browser.
@@ -76,8 +90,9 @@ func NewManager(cacheDir string, openURL func(string)) *Manager {
 	return &Manager{
 		cacheDir:    cacheDir,
 		openURL:     openURL,
-		credentials: map[string]aws.Credentials{},
+		credentials: map[credentialsKey]aws.Credentials{},
 		logins:      map[string]*sync.Mutex{},
+		refreshes:   map[string]chan struct{}{},
 	}
 }
 
@@ -99,7 +114,7 @@ func (m *Manager) Login(ctx context.Context, p env.Profile, onCode func(DeviceCo
 	if err := checkRegion(p.SSORegion); err != nil {
 		return err
 	}
-	client := ssooidc.NewFromConfig(aws.Config{Region: p.SSORegion})
+	client := ssooidc.NewFromConfig(m.config(p.SSORegion))
 	cached, _ := m.readCache(p.SSOURL)
 
 	clientID, clientSecret := "", ""
@@ -187,15 +202,23 @@ func (m *Manager) Login(ctx context.Context, p env.Profile, onCode func(DeviceCo
 			ClientSecret:          clientSecret,
 			ClientSecretExpiresAt: clientSecretExpiresAt,
 		}
+		// A refresh in progress must not overwrite the new token
+		unlock, err := m.lockToken(ctx, p.SSOURL)
+		if err != nil {
+			return err
+		}
+		defer unlock()
 		m.clearCredentials()
 		return m.writeCache(token)
 	}
 }
 
-// Credentials returns role credentials for the profile, or ErrLoginRequired.
+// Credentials returns role credentials for the profile. The error is
+// ErrLoginRequired only when the user has to sign in again; others, such as a
+// network failure, can be retried.
 func (m *Manager) Credentials(ctx context.Context, p env.Profile) (aws.Credentials, error) {
 	m.mu.Lock()
-	creds, ok := m.credentials[p.Name]
+	creds, ok := m.credentials[keyOf(p)]
 	m.mu.Unlock()
 	if ok && time.Now().Add(expiryMargin).Before(creds.Expires) {
 		return creds, nil
@@ -209,7 +232,7 @@ func (m *Manager) Credentials(ctx context.Context, p env.Profile) (aws.Credentia
 	if err := checkRegion(p.SSORegion); err != nil {
 		return aws.Credentials{}, err
 	}
-	client := sso.NewFromConfig(aws.Config{Region: p.SSORegion})
+	client := sso.NewFromConfig(m.config(p.SSORegion))
 	out, err := client.GetRoleCredentials(ctx, &sso.GetRoleCredentialsInput{
 		AccessToken: aws.String(token.AccessToken),
 		AccountId:   aws.String(p.AccountID),
@@ -229,7 +252,7 @@ func (m *Manager) Credentials(ctx context.Context, p env.Profile) (aws.Credentia
 	}
 
 	m.mu.Lock()
-	m.credentials[p.Name] = creds
+	m.credentials[keyOf(p)] = creds
 	m.mu.Unlock()
 	return creds, nil
 }
@@ -257,8 +280,21 @@ func AWSConfig(creds aws.Credentials, region string) aws.Config {
 	}
 }
 
-// token returns a valid cached token, refreshing it when possible.
+// config is the SDK config of the SSO services, which take no credentials.
+func (m *Manager) config(region string) aws.Config {
+	return aws.Config{Region: region, HTTPClient: m.httpClient}
+}
+
+// token returns a valid cached token, refreshing it when possible. Only one
+// refresh runs per start URL: a refresh token may work only once, so whoever
+// waited reads the token the other one saved.
 func (m *Manager) token(ctx context.Context, p env.Profile) (*cachedToken, error) {
+	unlock, err := m.lockToken(ctx, p.SSOURL)
+	if err != nil {
+		return nil, err
+	}
+	defer unlock()
+
 	cached, err := m.readCache(p.SSOURL)
 	if err != nil || cached == nil {
 		return nil, ErrLoginRequired
@@ -273,15 +309,18 @@ func (m *Manager) token(ctx context.Context, p env.Profile) (*cachedToken, error
 	if checkRegion(cached.Region) != nil {
 		return nil, ErrLoginRequired
 	}
-	client := ssooidc.NewFromConfig(aws.Config{Region: cached.Region})
+	client := ssooidc.NewFromConfig(m.config(cached.Region))
 	out, err := client.CreateToken(ctx, &ssooidc.CreateTokenInput{
 		ClientId:     aws.String(cached.ClientID),
 		ClientSecret: aws.String(cached.ClientSecret),
 		GrantType:    aws.String(refreshGrant),
 		RefreshToken: aws.String(cached.RefreshToken),
 	})
-	if err != nil {
+	if refreshRejected(err) {
 		return nil, ErrLoginRequired
+	}
+	if err != nil {
+		return nil, msg.Wrap(msg.SSORefreshFailed, err)
 	}
 	cached.AccessToken = aws.ToString(out.AccessToken)
 	cached.ExpiresAt = time.Now().Add(time.Duration(out.ExpiresIn) * time.Second)
@@ -292,6 +331,36 @@ func (m *Manager) token(ctx context.Context, p env.Profile) (*cachedToken, error
 		return nil, err
 	}
 	return cached, nil
+}
+
+// refreshRejected reports whether AWS refused the refresh token. Network
+// failures, throttling and server errors say nothing about the session.
+func refreshRejected(err error) bool {
+	var slowDown *ssooidctypes.SlowDownException
+	if errors.As(err, &slowDown) {
+		return false
+	}
+	var apiErr smithy.APIError
+	return errors.As(err, &apiErr) && apiErr.ErrorFault() == smithy.FaultClient
+}
+
+// lockToken takes the lock of the cached token of a start URL, giving up when
+// ctx is cancelled. It is separate from loginLock, which is held while the
+// user confirms the login in the browser.
+func (m *Manager) lockToken(ctx context.Context, startURL string) (unlock func(), err error) {
+	m.mu.Lock()
+	lock, ok := m.refreshes[startURL]
+	if !ok {
+		lock = make(chan struct{}, 1)
+		m.refreshes[startURL] = lock
+	}
+	m.mu.Unlock()
+	select {
+	case lock <- struct{}{}:
+		return func() { <-lock }, nil
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
 }
 
 func (m *Manager) loginLock(startURL string) *sync.Mutex {
@@ -309,7 +378,7 @@ func (m *Manager) loginLock(startURL string) *sync.Mutex {
 // cheap to fetch again.
 func (m *Manager) clearCredentials() {
 	m.mu.Lock()
-	m.credentials = map[string]aws.Credentials{}
+	m.credentials = map[credentialsKey]aws.Credentials{}
 	m.mu.Unlock()
 }
 

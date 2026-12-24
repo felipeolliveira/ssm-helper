@@ -91,6 +91,9 @@ func TestKeepAliveKeepsTheData(t *testing.T) {
 	}
 	defer client.Close()
 
+	// The transfer can end between a read and the ping, which then logs the
+	// closed connection
+	logger := log.NewMockLog()
 	go func() {
 		rnd := rand.New(rand.NewSource(1))
 		buf := make([]byte, config.StreamDataPayloadSize)
@@ -102,7 +105,7 @@ func TestKeepAliveKeepsTheData(t *testing.T) {
 			if c.SendInputDataMessage(nil, message.Output, buf[:n]) != nil {
 				return
 			}
-			c.ping(nil, time.Now().Add(time.Hour))
+			c.ping(logger, time.Now().Add(time.Hour))
 		}
 	}()
 

@@ -10,6 +10,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/ssooidc v1.43.5
 	github.com/aws/aws-sdk-go-v2/service/sts v1.51.5
 	github.com/aws/session-manager-plugin v0.0.0-20261009233402-6430675a4403
+	github.com/aws/smithy-go v1.28.6
 	github.com/cihub/seelog v0.0.0-20170130134532-f561c5e57575
 	github.com/wailsapp/wails/v2 v2.17.0
 	github.com/xtaci/smux v1.5.57
@@ -29,7 +30,6 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/internal/presigned-url v1.14.7 // indirect
 	github.com/aws/aws-sdk-go-v2/service/kms v1.61.6 // indirect
 	github.com/aws/aws-sdk-go-v2/service/signin v1.10.5 // indirect
-	github.com/aws/smithy-go v1.28.6 // indirect
 	github.com/bep/debounce v1.2.1 // indirect
 	github.com/fsnotify/fsnotify v1.10.1 // indirect
 	github.com/gabriel-vasile/mimetype v1.4.16 // indirect
